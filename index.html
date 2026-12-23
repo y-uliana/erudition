@@ -61,7 +61,7 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 @media(max-width:820px){.duo,#hero{grid-template-columns:minmax(0,1fr)}#scene{min-height:560px}#me{height:55%}#status{margin-top:8px}nav{gap:8px;flex-wrap:wrap;padding-block:4px 0}nav div{margin:0 -10px;order:2;flex:1 1 100%;justify-content:space-between}nav a{padding:9px 6px;font-size:15px}#purse{margin-left:auto}.wd{display:none}#hex{padding-inline:10px}#hex h2,#hex .hd{padding-inline:8px}}
 .sys h2+p,#seal>p:first-child{margin-bottom:14px}@media(max-width:560px){.ti{grid-template-columns:minmax(0,1fr)}.ti .chips{margin-top:8px}}
 </style>
-<nav aria-label="Menu"><b id="site">Erudition</b><div><a href="#status-window">Status</a><a href="#schedule"><span class="wd">Schedule</span><span class="nw">Plan</span></a><a href="#study">Study</a><a href="#quiz"><span class="wd">Practice</span><span class="nw">Quiz</span></a><a href="#subjects">Subjects</a><a href="#shop">Shop</a><a href="#journal">Journal</a></div><span id="purse">0 points</span></nav>
+<nav aria-label="Menu"><b id="site">Erudition</b><div><a href="#status-window">Status</a><a href="#schedule"><span class="w2">Schedule</span><span class="n2">Plan</span></a><a href="#study">Study</a><a href="#quiz"><span class="wd">Practice</span><span class="nw">Quiz</span></a><a href="#subjects">Subjects</a><a href="#shop">Shop</a><a href="#journal">Journal</a></div><span id="purse">0 points</span></nav>
 <main>
 <section id="hero" data-v="status-window">
   <div id="scene"><svg class="bg" viewBox="0 0 120 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -112,7 +112,7 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 #d-play{background:var(--k);color:var(--w);padding:clamp(20px,4vw,40px);margin-top:24px;border:2px solid var(--w)}#d-play .go{background:var(--a);color:var(--k);border-color:var(--a)}#d-play label{margin-bottom:4px}
 .two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}.lst{max-height:520px;overflow-y:auto;margin-top:18px}.lst details{border-top:1px solid #0005}.lst p{padding-bottom:10px}.lst summary{font-weight:400}.lst summary b{display:inline}.miss{background:var(--a);color:var(--k);padding:0 3px}.sf{display:grid;gap:12px;margin:14px 0}
 .t.f1{border-style:dashed}.t.f2,.t.f3{border-style:dashed;background:#fff repeating-conic-gradient(#0000 0 75%,#0002 0 100%) 0 0/8px 8px;color:var(--k)}.t.f3{background-size:4px 4px}.t .fd{font-weight:700}
-#fading .sl{border-color:var(--k)}#fading .sl p{color:inherit}.nw{display:none}
+#fading .sl{border-color:var(--k)}#fading .sl p{color:inherit}.nw{display:none}.n2{display:none}@media(max-width:480px){.w2{display:none}.n2{display:inline}}
 @media(max-width:820px){#plan,.two2{grid-template-columns:minmax(0,1fr)}.nw{display:inline}nav a{padding:9px 5px!important;font-size:14px!important}}
 </style>
 <section class="band" data-v="schedule" style="padding-bottom:0"><div class="in"><div class="hd"><h2>Schedule</h2><button data-act="today">Jump to today</button></div><div id="strip"></div></div></section>
@@ -866,7 +866,7 @@ function schedule(){
   const can=d=>P.tasks.filter(t=>t.d===d&&t.k!=='event'),pc=a=>a.length?a.filter(t=>ticked(t.id)).length/a.length*100:0;
   paint('strip',ds.map(d=>{const a=can(d),x=asDate(d);return`<button data-act="day" data-id="${d}" aria-pressed="${d===sd}" class="${a.some(t=>t.k==='exam')?'ex':''} ${d===now?'now':''}"><small>${x.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>${x.getDate()}</b><small>${a.some(t=>t.k==='exam')?'Exam':x.toLocaleDateString('en-GB',{month:'short'})}</small><i><u style="width:${pc(a)}%"></u></i></button>`}).join(''));
   const T=P.tasks.filter(t=>t.d===sd).sort((a,b)=>startOf(a)<startOf(b)?-1:1),c=can(sd),done=c.filter(t=>ticked(t.id)).length;
-  paint('dayview',`<div class="hd"><h2>${long(sd)}</h2><button data-act="editday">${edit?'Done':'Edit day'}</button></div><p style="margin-bottom:14px">${c.length?done===c.length?'Day cleared. 40 bonus XP earned.':`${done} of ${c.length} done. Clear them all for 40 bonus XP.`:'Nothing planned.'}</p>${T.map(t=>row(t)).join('')}`);
+  paint('dayview',`<div class="hd"><h2>${long(sd)}</h2><button data-act="editday">${edit?'Done':'Edit day'}</button></div><p style="margin-bottom:14px">${c.length?done===c.length?'Day cleared. 40 bonus XP earned.':`${done} of ${c.length} done. Clear them all for 40 bonus XP.`:P.tasks.length?'Nothing planned.':mode==='wait'?'Loading your schedule from your account.':mode==='local'&&window.claude?'Your schedule is saved in your Claude account, but this page could not reach it. Reload the page to try again.':'No schedule here yet. Use Edit day to add your first task.'}</p>${T.map(t=>row(t)).join('')}`);
   $('f-task').hidden=!edit;
   const L=P.tasks.filter(t=>t.d<now&&!ticked(t.id)&&!['event','rest','exam','drill','travel'].includes(t.k));$('late').hidden=!L.length;
   paint('late',L.length?`<h2>Left from earlier</h2><p>${L.length} task${L.length>1?'s':''}. Tick it if you did it, move it if you still need it, and let the rest go.</p>${L.slice(-8).reverse().map(t=>row(t,1)).join('')}`:'');
