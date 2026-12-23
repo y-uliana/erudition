@@ -303,7 +303,8 @@ dialog .n{font-size:64px}dialog svg{height:230px;margin:10px auto}dialog button{
 const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const day=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today5=()=>new Date(Date.now()-18e6);
+const day=(d=today5())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const asDate=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,b-1,c)};
 const nice=s=>asDate(s).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 const mins=m=>m<60?Math.round(m)+' min':(Math.round(m/6)/10)+' h';
@@ -498,7 +499,7 @@ function model(){
   const xp=ev.reduce((a,e)=>a+e.xp,0),spent=[...buys,...passes].reduce((a,b)=>a+b.cost,0);
   for(const b of[...buys,...passes])ev.push({...b,xp:0});
   const alloc=items.get('alloc')?.pts||{},avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;let done=0,lv=1;while(xp>=need(lv+1))lv++;
-  const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return day(d)};
+  const ago=n=>{const d=today5();d.setDate(d.getDate()-n);return day(d)};
   for(const m of mods){
     m.topics=(m.topics||[]).map(t=>({...t}));done+=m.topics.filter(t=>t.s>2).length;const mine=ses.filter(s=>s.mod===m.id),dv=dives.filter(d=>d.mod===m.id);
     for(const t of m.topics)fadeOf(t,m,ses,dives);
@@ -575,7 +576,7 @@ function render(){
     for(const[k,v]of[['b-name',B.name],['b-date',B.date],['b-end',B.end]])if(!$(k).value&&!$('b-edit').open)$(k).value=v||'';
   }else{$('b-title').textContent='Set your boss battle';paint('b-body','<p class="lead">Add your next exam to start the countdown.</p>');if(!M.boss)$('b-edit').firstChild.textContent='Add exam'}
 
-  const W=[...Array(14)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-13+i);return{d,m:M.ev.filter(e=>e.kind==='session'&&e.date===day(d)).reduce((a,e)=>a+e.min,0)}}),mx=Math.max(60,...W.map(x=>x.m)),wk=W.slice(7).reduce((a,x)=>a+x.m,0);
+  const W=[...Array(14)].map((_,i)=>{const d=today5();d.setDate(d.getDate()-13+i);return{d,m:M.ev.filter(e=>e.kind==='session'&&e.date===day(d)).reduce((a,e)=>a+e.min,0)}}),mx=Math.max(60,...W.map(x=>x.m)),wk=W.slice(7).reduce((a,x)=>a+x.m,0);
   $('wk').textContent=wk?`${mins(wk)} revised in the last seven days.`:'Nothing logged in the last seven days. Rest counts too; pick it up when you\'re ready.';
   paint('week',W.map(x=>`<span><i style="height:${x.m/mx*82}%"></i>${x.d.getDate()}</span>`).join(''));
   paint('list',M.ev.map(e=>`<div class="ev"><time>${nice(e.date)}</time><p>${esc(line(e))}</p><b>${e.cost?'-'+e.cost+' points':e.shut?e.shut+' sealed':'+'+e.xp}</b>${e.kind==='quest'||e.used?'<span></span>':`<button class="quiet" data-act="delev" data-id="${esc(e.id)}">${e.cost?'Refund':'Delete'}</button>`}</div>`).join('')||'<p>Your first entry will appear here.</p>');
@@ -854,7 +855,7 @@ const KIND={stuart:'Stuart',russia:'Russia',geog:'Geography',eng:'English',yale:
 let sd='',edit=false;
 const plan=()=>items.get('plan')||{tasks:[],exams:[]},ticked=id=>items.has('tick-'+id),dn=(d,n)=>{const x=asDate(d);x.setDate(x.getDate()+n);return day(x)},gap=(a,b)=>Math.round((asDate(b)-asDate(a))/864e5);
 const long=d=>asDate(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
-const startOf=t=>/^\d\d:/.test(t.t||'')?t.t.slice(0,5):/^Morn/.test(t.t)?'06:00':/^From (\d.*)/.test(t.t)?RegExp.$1:/^Until/.test(t.t)?'00:01':'22:59';
+const startOf=t=>/^\d\d:/.test(t.t||'')?(+t.t.slice(0,2)<5?+t.t.slice(0,2)+24+t.t.slice(2,5):t.t.slice(0,5)):/^Morn/.test(t.t)?'06:00':/^From (\d.*)/.test(t.t)?RegExp.$1:/^Until/.test(t.t)?'05:01':'22:59';
 function row(t,late){
   const on=ticked(t.id),i=esc(t.id),[m,u]=(t.u||'').split('|');
   if(t.k==='event')return`<div class="tk ev"><p>${esc(t.n)}<small>${esc(t.t||'')}</small></p>${edit?tools(t):''}</div>`;
