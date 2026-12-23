@@ -312,6 +312,7 @@ dialog .n{font-size:64px}dialog svg{height:230px;margin:10px auto}dialog button{
     <p><span class="n">10 XP</span>for each quote or old mistake you get right, 10 more for a good point about a quote, and 20 for clearing a mistake for good</p>
     <p><span class="n">80 XP</span>for each skill rank, with evidence</p>
     <p><span class="n">60 XP</span>and 3 stat points for finishing the daily quest. Missing a day costs nothing</p>
+    <p><span class="n">Sealed</span>XP waits for a recap. Press Done for the day before passing it and that day's sealed XP is gone</p>
     <p><span class="n">MP</span>starts at up to 100%, set by last night's sleep. Every hour under 8 costs 15%, and hours outside 22:00 to 08:00 count for 70%. An hour of studying uses about 17%</p>
     <p><span class="n">1 point</span>to spend in the shop for every XP you unlock</p>
   </div>
@@ -340,7 +341,7 @@ dialog .n{font-size:64px}dialog svg{height:230px;margin:10px auto}dialog button{
 #wr ul{list-style:none;margin:0 0 16px;padding:0}#wr li{border-top:1px solid #444;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}#wr li small{color:var(--g);font-size:14px;grid-column:1/-1}#wr li b{font-weight:700}#wr li em{font-style:normal;font-weight:700;color:var(--a);white-space:nowrap}
 #wr h3{font-size:16px;margin:14px 0 8px}#wr .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}#wr .tri b{display:block;font:700 22px/1.1 var(--px);white-space:nowrap;color:var(--a)}#wr .tri span{font-size:14px;color:var(--g)}
 #wr label.wk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid #444;padding:12px 0;margin:0;font-weight:400}#wr .wk input{width:22px;height:22px;min-height:0;margin:1px 0 0;accent-color:var(--a)}
-#wr .ft{display:flex;gap:10px;align-items:center;padding-top:14px;border-top:2px solid var(--w)}#wr .ft button{width:auto;margin:0;background:none;color:var(--w)}#wr .ft button.go{background:var(--a);color:var(--k);margin-left:auto}#wr .bd button{width:auto;margin:4px 0 0;background:none;color:var(--w)}#wr summary{cursor:pointer;margin:0 0 8px}
+#wr li button.go{background:var(--a);color:var(--k);margin:0;align-self:start}#wr .ft button.lose{margin-left:auto}#wr .ft button{white-space:nowrap;padding-left:12px;padding-right:12px}#wr .ft{display:flex;gap:10px;align-items:center;padding-top:14px;border-top:2px solid var(--w)}#wr .ft button{width:auto;margin:0;background:none;color:var(--w)}#wr .ft button.go{background:var(--a);color:var(--k);margin-left:auto}#wr .bd button{width:auto;margin:4px 0 0;background:none;color:var(--w)}#wr summary{cursor:pointer;margin:0 0 8px}
 </style>
 <dialog id="wr" aria-label="Your day, wrapped"><div id="wr-b"></div></dialog>
 <dialog id="od" aria-labelledby="od-h"><div id="od-b"></div></dialog>
@@ -540,7 +541,8 @@ function model(){
   const at=(a,b)=>(a.at||0)-(b.at||0),mods=of('module').sort(at),skills=of('skill').sort(at),ses=of('session').sort(at),ranks=of('rank'),dives=of('dive').filter(d=>d.qs).sort(at),conf=of('conf').sort(at),buys=of('buy'),passes=of('pass').sort(at),res=of('result').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.at-b.at);
   const best={},ev=[],sealed={},x=e=>e.x||1,lastPass={};let locked=0;
   for(const d of dives)if(passed(d))lastPass[key(d)]=d.at;
-  for(const s of ses){const xp=Math.round(s.min*(HOW[s.how]||HOW.review)[1]*x(s)),shut=!(lastPass[key(s)]>s.at);
+  const given=new Set(of('wrap').flatMap(w=>w.lost||[]));
+  for(const s of ses){const xp=Math.round(s.min*(HOW[s.how]||HOW.review)[1]*x(s)),shut=!(lastPass[key(s)]>s.at);if(shut&&given.has(s.id)){ev.push({...s,xp:0,shut:0,gone:xp});continue}
     ev.push({...s,xp:shut?0:xp,shut:shut?xp:0});if(shut){const k=key(s),o=sealed[k]=sealed[k]||{key:k,mod:s.mod,topic:s.topic||'',xp:0,min:0,notes:[]};o.xp+=xp;o.min+=s.min;if(s.note)o.notes.push(s.note);locked+=xp}}
   for(const r of ranks)ev.push({...r,xp:80});
   for(const k of ['tick','drill'])for(const t of of(k))ev.push({...t,xp:t.xp||0});
@@ -632,7 +634,7 @@ function render(){
   const W=[...Array(14)].map((_,i)=>{const d=today5();d.setDate(d.getDate()-13+i);return{d,m:M.ev.filter(e=>e.kind==='session'&&e.date===day(d)).reduce((a,e)=>a+e.min,0)}}),mx=Math.max(60,...W.map(x=>x.m)),wk=W.slice(7).reduce((a,x)=>a+x.m,0);
   $('wk').textContent=wk?`${mins(wk)} revised in the last seven days.`:'Nothing logged in the last seven days. Rest counts too; pick it up when you\'re ready.';
   paint('week',W.map(x=>`<span><i style="height:${x.m/mx*82}%"></i>${x.d.getDate()}</span>`).join(''));
-  paint('list',M.ev.filter(e=>e.kind!=='over').map(e=>`<div class="ev"><time>${nice(e.date)}</time><p>${esc(line(e))}</p>${scoreBtn(e.cost?'-'+e.cost+' points':e.shut?e.shut+' sealed':'+'+(e.kind==='tick'?tickNet(e.id.slice(5)):e.xp),whyXP(e))}${e.kind==='quest'||e.used?'<span></span>':`<button class="quiet" data-act="delev" data-id="${esc(e.id)}">${e.cost?'Refund':'Delete'}</button>`}</div>`).join('')||'<p>Your first entry will appear here.</p>');
+  paint('list',M.ev.filter(e=>e.kind!=='over').map(e=>`<div class="ev"><time>${nice(e.date)}</time><p>${esc(line(e))}</p>${scoreBtn(e.cost?'-'+e.cost+' points':e.shut?e.shut+' sealed':e.gone?e.gone+' lost':'+'+(e.kind==='tick'?tickNet(e.id.slice(5)):e.xp),whyXP(e))}${e.kind==='quest'||e.used?'<span></span>':`<button class="quiet" data-act="delev" data-id="${esc(e.id)}">${e.cost?'Refund':'Delete'}</button>`}</div>`).join('')||'<p>Your first entry will appear here.</p>');
 }
 const line=e=>e.kind==='tick'?'Done: '+e.n:e.kind==='drill'?`${e.type==='quote'?'Quotes':'Mistakes'}: ${e.right} of ${e.n} right`:e.plan?'Every task cleared for the day':e.kind==='quest'?'Daily quest cleared, 3 stat points':e.kind==='buy'||e.kind==='pass'?`Bought ${e.name}`:e.kind==='dive'?`${e.recap?'Recap':'Quiz'}: ${e.title}, ${Math.round(e.score)} of 700, ${right(e)} right`:e.kind==='session'?`${unitName(e.mod,e.topic)}: ${(HOW[e.how]||HOW.review)[0].toLowerCase()}, ${mins(e.min)}${e.note?'. '+e.note:''}`:e.kind==='rank'?`${items.get(e.skill)?.name||'Removed skill'} ranked up. ${e.why}`:`${modName(e.mod)}: ${e.name}, ${e.got} out of ${e.of} (${Math.round(e.p)}%)`;
 
@@ -1221,6 +1223,7 @@ function tickWhy(id){const k=items.get('tick-'+id),o=items.get('over-'+id);if(!k
   return!o?g+'.':o.xp?`${g}, but lost ${-o.xp} for running ${hrs(o.by)} over (${hrs(o.plan)} planned, ${hrs(o.took)} spent). Reason: ${lower(o.why)}. Total: +${k.xp+o.xp}.`:`${g}. Nothing lost for running ${hrs(o.by)} over, because the reason was fair: ${lower(o.why)}.`}
 function whyXP(e){
   if(e.kind==='tick')return tickWhy(String(e.id).slice(5));
+  if(e.gone)return`Lost ${e.gone} sealed XP: you wrapped up the day without passing this unit's recap. The ${mins(e.min)} still count towards your study time.`;
   if(e.kind==='session'){const r=(HOW[e.how]||HOW.review)[1],n=e.shut||e.xp;return`${e.shut?'Earned':'Gained'} ${n} XP: ${e.min} minutes at ${r} XP a minute${bonus(e)}. ${e.shut?'Sealed, so no points yet. Pass a recap on this unit to unlock them.':'Unlocked by your recap.'}`}
   if(e.kind==='dive')return`Gained ${e.xp} XP and points: 3 for every 10 you scored${bonus(e)}. ${e.recap?passed(e)?'You passed, so this unit\'s sealed XP was unlocked.':'You needed 4 right to unlock this unit\'s sealed XP.':''}`;
   if(e.kind==='result')return`Gained ${e.xp} XP and points: 3 for each percent${e.up>0?`, plus 5 for each of the ${Math.round(e.up)} points above your previous best`:''}${bonus(e)}.`;
@@ -1302,39 +1305,48 @@ const wrapOf=d=>items.get('wrap-'+d),isWork=t=>STUDY(t)||t.k==='drill'||t.k==='e
 /* the day's study plan: as it stood when it was wrapped, or as it stands now */
 const dayPlan=d=>wrapOf(d)?.plan||plan().tasks.filter(t=>t.d===d&&isWork(t)).map(t=>({id:t.id,n:t.n,min:taskMin(t)}));
 function dayScore(d){const P=dayPlan(d),D=P.filter(t=>ticked(t.id)),s=a=>a.reduce((x,t)=>x+t.min,0),all=s(P),did=s(D);return{all,did,n:P.length,done:D.length,pc:all?D.length===P.length?100:Math.min(99,Math.round(did/all*100)):null}}
+/* today's sealed XP, by unit. Recaps need Claude, so nothing is ever lost where they can't be taken */
+function sealedToday(d){if(!window.claude?.use)return[];const by={};for(const e of M.ev)if(e.kind==='session'&&e.date===d&&e.shut){const k=key(e),o=by[k]=by[k]||{key:k,mod:e.mod,topic:e.topic||'',xp:0,min:0,ids:[]};o.xp+=e.shut;o.min+=e.min;o.ids.push(e.id)}return Object.values(by).sort((a,b)=>b.xp-a.xp)}
 function openWrap(){
   const d=sd&&wrapOf(sd)?sd:day();wr={d,i:0};
+  if(!wrapOf(d)&&sealedToday(d).length){wr.i=-2;wrapView();$('wr').showModal();$('wr').querySelector('.bd').focus();return}
+  wrapStart()}
+function wrapStart(){
+  const d=wr.d;wr.i=0;
   if(!wrapOf(d)){wr.left=plan().tasks.filter(t=>t.d===d&&isWork(t)&&!ticked(t.id)).sort((a,b)=>startOf(a)<startOf(b)?-1:1);if(wr.left.length)wr.i=-1;else wrapUp([])}
   wrapView();if(!$('wr').open)$('wr').showModal();$('wr').querySelector('.bd').focus()}
 function wrapUp(ids){
-  const d=wr.d,next=dn(d,1),P0=dayPlan(d),ch=plan().tasks.filter(t=>ids.includes(t.id)).map((t,i)=>['tick-'+t.id,{kind:'tick',n:t.n,xp:t.x,date:d,at:Date.now()+i}]);
+  const d=wr.d,next=dn(d,1),P0=dayPlan(d),lost=sealedToday(d).flatMap(s=>s.ids),ch=plan().tasks.filter(t=>ids.includes(t.id)).map((t,i)=>['tick-'+t.id,{kind:'tick',n:t.n,xp:t.x,date:d,at:Date.now()+i}]);
   pauseAll();const L=plan().tasks.filter(t=>t.d===d&&STUDY(t)&&!ticked(t.id)&&!ids.includes(t.id));let r={moves:[],stuck:[]};
   if(L.length){r=rework({day:d,replace:L.map(t=>t.id),cover:'',entry:null,from:next});ch.push(['plan',r.P])}
   const mine=new Set(L.map(t=>t.id));
-  ch.push(['wrap-'+d,{kind:'wrap',date:d,plan:P0,left:P0.filter(t=>!ticked(t.id)&&!ids.includes(t.id)).length,moves:r.moves.map(m=>({...m,mine:mine.has(m.id)})),stuck:r.stuck,at:Date.now()}]);
+  ch.push(['wrap-'+d,{kind:'wrap',date:d,plan:P0,left:P0.filter(t=>!ticked(t.id)&&!ids.includes(t.id)).length,moves:r.moves.map(m=>({...m,mine:mine.has(m.id)})),stuck:r.stuck,lost,at:Date.now()}]);
   act(ch,'Day wrapped up.');undoSet=null;$('toast').hidden=true}
 /* put everything back where it was, unless it has been moved again since */
 function unwrap(){const w=wrapOf(wr.d),P=structuredClone(plan());for(const m of w.moves){const t=P.tasks.find(t=>t.id===m.id);if(t&&t.d===m.to.d&&t.t===m.to.t){t.d=m.from.d;t.t=m.from.t}}
-  $('wr').close();act([['plan',P],['wrap-'+w.date,null]],'Day reopened. Your schedule is back as it was.');undoSet=null;$('undo').hidden=true}
+  $('wr').close();act([['plan',P],['wrap-'+w.date,null]],w.lost?.length?'Day reopened. Your schedule and sealed XP are back.':'Day reopened. Your schedule is back as it was.');undoSet=null;$('undo').hidden=true}
 const li=(a,b,c)=>`<li><b>${esc(a)}</b>${b?`<em>${esc(b)}</em>`:''}${c?`<small>${esc(c)}</small>`:''}</li>`,ul=a=>a.length?`<ul>${a.join('')}</ul>`:'';
 function wrapCards(){
   const d=wr.d,w=wrapOf(d),S=dayScore(d),next=dn(d,1),live=d===day(),T=plan().tasks.filter(t=>t.d===next).sort((a,b)=>startOf(a)<startOf(b)?-1:1);
-  const E=M.ev.filter(e=>e.date===d&&!e.cost),xp=E.reduce((a,e)=>a+e.xp,0),shut=E.reduce((a,e)=>a+(e.shut||0),0),mn=of('session').filter(s=>s.date===d).reduce((a,s)=>a+s.min,0);
+  const E=M.ev.filter(e=>e.date===d&&!e.cost),xp=E.reduce((a,e)=>a+e.xp,0),shut=E.reduce((a,e)=>a+(e.shut||0),0),gone=E.reduce((a,e)=>a+(e.gone||0),0),mn=of('session').filter(s=>s.date===d).reduce((a,s)=>a+s.min,0);
   const did=E.filter(e=>['tick','dive','result','drill','rank','quest'].includes(e.kind)).sort((a,b)=>a.at-b.at).map(e=>{const id=String(e.id).slice(5),o=e.kind==='tick'&&items.get('over-'+id);return li(e.kind==='tick'?e.n:line(e),'+'+(e.kind==='tick'?tickNet(id):e.xp),o?hrs(o.by)+' over'+(o.xp?`, ${-o.xp} lost`:', for a fair reason'):'')});
   const spare=of('timer').filter(t=>used(t)>=6e4&&t.k!=='rest'&&t.k!=='free');
   const one=`${hero(M.me)}${S.pc===null?`<h2>${long(d)}</h2><p>No study was planned today, so there's nothing to measure.</p>`:`<p class="n">${S.pc}%</p><div class="bar20" aria-hidden="true">${[...Array(20)].map((_,i)=>`<i class="${i<Math.round(S.pc/5)||!i&&S.pc?'on':''}"></i>`).join('')}</div><h2>of ${live?"today's":"the day's"} study plan done</h2><p>${S.done} of ${S.n} tasks: ${hrs(S.did)} of the ${hrs(S.all)} planned.</p><p class="g">${long(d)}</p>`}`;
-  const two=`<h2>What you did</h2><div class="tri"><div><b>${mn<60?mn+"m":Math.floor(mn/60)+"h"+(mn%60?" "+mn%60+"m":"")}</b><span>timed study</span></div><div><b>+${xp}</b><span>XP and points</span></div><div><b>${shut}</b><span>XP sealed</span></div></div>${ul(did)||'<p>Nothing was ticked off today. Tomorrow is a fresh page.</p>'}${spare.length?`<p>You have ${spare.length===1?'a timer':spare.length+' timers'} with time you haven't logged. ${spare.length===1?'It\'s':'They\'re'} paused and waiting in Study.</p>`:''}`;
+  const two=`<h2>What you did</h2><div class="tri"><div><b>${mn<60?mn+"m":Math.floor(mn/60)+"h"+(mn%60?" "+mn%60+"m":"")}</b><span>timed study</span></div><div><b>+${xp}</b><span>XP and points</span></div><div><b>${gone?'−'+gone:shut}</b><span>${gone?'sealed XP lost':'XP sealed'}</span></div></div>${gone?`<p class="g">The hours still count as study.${live?' You can reopen your day before 05:00 to get this XP back and take the recap.':''}</p>`:''}${ul(did)||'<p>Nothing was ticked off today. Tomorrow is a fresh page.</p>'}${spare.length?`<p>You have ${spare.length===1?'a timer':spare.length+' timers'} with time you haven't logged. ${spare.length===1?'It\'s':'They\'re'} paused and waiting in Study.</p>`:''}`;
   const a=w.moves.filter(m=>m.mine&&m.to.d===next),b=w.moves.filter(m=>m.mine&&m.to.d!==next),c=w.moves.filter(m=>!m.mine),was=m=>li(m.n,m.to.t),to=m=>li(m.n,m.to.t,long(m.to.d));
-  const three=`<h2>${w.moves.length||w.stuck.length?'Where the rest went':'Nothing left to move'}</h2>${w.moves.length||w.stuck.length?'':'<p>You finished everything, so tomorrow stays as planned.</p>'}${a.length?`<h3>Moved to tomorrow</h3>${ul(a.map(was))}`:w.moves.length?'<p>Tomorrow had no free space, so these went to the next days that do.</p>':''}${b.length?`<h3>Moved to later</h3>${ul(b.map(to))}`:''}${w.stuck.length?`<h3>No room before the deadline</h3>${ul(w.stuck.map(n=>li(n,'','Still on your list under Left from earlier. Shorten it, or drop something else.')))}`:''}${c.length?`<details><summary>${c.length} other${c.length>1?'s':''} shifted to make room</summary>${ul(c.map(to))}</details>`:''}${live&&w.moves.length?'<p class="g">Changed your mind? This puts every task back.</p><button data-wr="undo">Reopen my day</button>':''}`;
+  const three=`<h2>${w.moves.length||w.stuck.length?'Where the rest went':'Nothing left to move'}</h2>${w.moves.length||w.stuck.length?'':'<p>You finished everything, so tomorrow stays as planned.</p>'}${a.length?`<h3>Moved to tomorrow</h3>${ul(a.map(was))}`:w.moves.length?'<p>Tomorrow had no free space, so these went to the next days that do.</p>':''}${b.length?`<h3>Moved to later</h3>${ul(b.map(to))}`:''}${w.stuck.length?`<h3>No room before the deadline</h3>${ul(w.stuck.map(n=>li(n,'','Still on your list under Left from earlier. Shorten it, or drop something else.')))}`:''}${c.length?`<details><summary>${c.length} other${c.length>1?'s':''} shifted to make room</summary>${ul(c.map(to))}</details>`:''}${live&&(w.moves.length||w.lost?.length)?`<p class="g">Changed your mind? This ${[w.moves.length&&'puts every task back',w.lost?.length&&'returns your sealed XP'].filter(Boolean).join(' and ')}.</p><button data-wr="undo">Reopen my day</button>`:''}`;
   const ev=T.filter(t=>['event','travel','exam'].includes(t.k)),st=T.filter(t=>isWork(t)&&t.k!=='exam'&&!ticked(t.id)),f=st.find(t=>span(t)),bed=plan().tasks.find(t=>t.d===next&&/^Lights out/.test(t.n)),x=new Date(),nowM=(x.getHours()<5?x.getHours()+24:x.getHours())*60+x.getMinutes(),e0=ev.find(t=>/^(From )?\d\d:/.test(t.t));
   const four=`<h2>Tomorrow, ${long(next)}</h2>${ev.length?`<h3>${ev.length===1?'Don\'t forget':'Don\'t forget these'}</h3>${ul(ev.map(t=>li(t.n,t.t,live&&t===e0?`Starts in ${hrs(1440+span(t)[0]-nowM)}`:'')))}`:'<p>No events in your schedule tomorrow.</p>'}${st.length?`<h3>Study</h3><p>${st.length} task${st.length>1?'s':''}, ${hrs(st.reduce((s,t)=>s+taskMin(t),0))} in all.${f?` First up at ${f.t.slice(0,5)}: ${esc(f.n)}.`:''}</p>`:'<p>No study planned.</p>'}${live?'<p>That\'s today finished. Get some rest.</p>':''}`;
   return[one,two,three,four]}
 function wrapView(){
+  if(wr.i===-2){const L=sealedToday(wr.d),x=L.reduce((a,s)=>a+s.xp,0),n=L.length;$('wr-b').innerHTML=`<div class="bd" tabindex="-1"><h2>${n===1?'One recap':n+' recaps'} still to do</h2><p class="n">${x}</p><p><b>sealed XP and points from today are at stake.</b></p><p>Pass ${n===1?'the recap':'each recap'} to keep them: 4 right answers out of 7. If you finish the day without ${n===1?'it':'them'}, they're gone.</p><ul>${L.map(s=>`<li><b>${esc(unitName(s.mod,s.topic))}</b><button class="go" data-wr="recap" data-key="${esc(s.key)}">Take recap</button><small>${s.xp} XP from ${hrs(s.min)}</small></li>`).join('')}</ul></div><div class="ft"><button data-wr="close">Not yet</button><button class="lose" data-wr="leave">Leave, lose ${x} XP</button></div>`;return}
   if(wr.i<0){$('wr-b').innerHTML=`<div class="bd" tabindex="-1"><h2 id="wr-h">Did you finish any of these?</h2><p>Tick anything you did but haven't marked. The rest will be given new times from tomorrow.</p>${wr.left.map(t=>`<label class="wk"><input type="checkbox" value="${esc(t.id)}"><span>${esc(t.n)}<br><small class="g">${esc(t.t)}</small></span></label>`).join('')}</div><div class="ft"><button data-wr="close">Not yet</button><button class="go" data-wr="wrap">Wrap up my day</button></div>`;return}
   const C=wrapCards(),n=C.length;$('wr-b').innerHTML=`<div class="wpips" aria-hidden="true">${C.map((_,i)=>`<i class="${i<=wr.i?'on':''}"></i>`).join('')}</div><div class="bd" tabindex="-1" aria-label="Card ${wr.i+1} of ${n}">${C[wr.i]}</div><div class="ft">${wr.i?'<button data-wr="back">Back</button>':'<button data-wr="close">Close</button>'}<button class="go" data-wr="${wr.i<n-1?'next':'close'}">${wr.i<n-1?'Next':'Done'}</button></div>`}
 const wrapGo=n=>{if(!wr||wr.i<0)return;const i=clamp(wr.i+n,0,3);if(i!==wr.i){wr.i=i;wrapView();$('wr').querySelector('.bd').focus()}};
 $('wr').addEventListener('click',e=>{const a=e.target.closest('[data-wr]')?.dataset.wr;if(!a||!wr)return;e.stopPropagation();
   if(a==='close')$('wr').close();if(a==='next')wrapGo(1);if(a==='back')wrapGo(-1);if(a==='undo')unwrap();
+  if(a==='recap'){const[m,t]=e.target.closest('[data-key]').dataset.key.split('|');$('wr').close();startRecap(m,t)}
+  if(a==='leave')wrapStart();
   if(a==='wrap'){const ids=[...$('wr').querySelectorAll('.wk input:checked')].map(i=>i.value);wrapUp(ids);wr.i=0;wrapView();$('wr').querySelector('.bd').focus()}});
 $('wr').addEventListener('keydown',e=>{if(e.key==='ArrowRight')wrapGo(1);if(e.key==='ArrowLeft')wrapGo(-1)});
 $('wr').addEventListener('close',()=>{wr=null});
