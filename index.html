@@ -84,7 +84,7 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
     <form id="f-sleep"><label>Fell asleep<input id="sl-b" type="time" required></label><label>Woke up<input id="sl-w" type="time" required></label><button>Log sleep</button><p id="sl-p" role="status"></p></form></div>
 </section>
 <section class="band" data-v="status-window"><div class="in duo" id="hexwrap"><div class="sys" id="hex"></div><div class="sys" id="stats"></div></div></section>
-<section class="band" data-v="status-window" style="padding-top:0"><div class="in duo"><div class="sys" id="titles"><h2>Titles</h2><p>Earned by leading something in real life. Each one adds a buff while equipped, and holding more unlocks new clothes.</p><div id="t-list"></div>
+<section class="band" data-v="status-window" style="padding-top:0"><div class="in duo"><div class="sys" id="titles"><h2>Titles</h2><p>Earned by leading something in real life. Each one adds its buff while you hold it, and earning more unlocks new clothes.</p><p id="t-slots" style="margin-top:8px"></p><div id="t-list"></div>
   <details><summary>Add a title</summary><form id="f-title"><label>Title<input id="t-n" maxlength="50" required placeholder="e.g. Head of Debating"></label><label>What you lead<input id="t-org" maxlength="80" required></label><label>Buff<select id="t-buff"><option value="recall">10% more XP from active recall</option><option value="paper">10% more XP from past papers</option><option value="review">10% more XP from content review</option><option value="recap">10% more XP from recaps and quizzes</option><option value="all">5% more XP from everything</option></select></label><button>Add title</button></form></details></div>
   <div class="sys" id="rank"></div></div></section>
 <style>
@@ -453,7 +453,7 @@ function hero(me={}){
 /* wardrobe: slot, key, name, price or 0, how it is earned, test, collection */
 const SLOTS=[['fit','Outfit'],['hair','Hairstyle'],['hairc','Hair colour'],['head','Headwear'],['face','Glasses'],['ears','Earrings'],['neck','Neckwear'],['hand','In hand'],['shoe','Shoes'],['back','Back'],['pet','Companion'],['aura','Aura'],['off','Shield'],['skin','Skin'],['eye','Eyes']];
 const LOOKS=[['rock','Rockstar girlfriend'],['school','Japanese schoolgirl'],['corp','Corporate chic']];
-const f=1,titles=n=>[0,n>1?`Hold ${n} titles`:'Hold a leadership title',M=>M.titles.length>=n];
+const f=1,slots=lv=>1+Math.floor(lv/5),titles=n=>[0,n>1?`Earn ${n} titles`:'Earn a leadership title',M=>M.titles.length>=n];
 const WEAR=[
 ['fit','leather','Leather jacket',0,'',f,'rock'],['fit','biker','Studded biker set',240,'',0,'rock'],['fit','tour','Tour tee and plaid skirt',300,'',0,'rock'],['fit','fur','Cream faux fur',480,'',0,'rock'],
 ['fit','sailor','Sailor uniform',240,'',0,'school'],['fit','academy','Navy blazer uniform',300,'',0,'school'],['fit','cardi','Cardigan uniform',360,'',0,'school'],
@@ -517,12 +517,14 @@ const right=d=>d.qs.filter(q=>q.s>=20).length,passed=d=>right(d)>=4; // four of 
 const key=x=>(x.mod||'')+'|'+(x.topic||'');
 /* buffs are stored on each entry when it is logged, so changing title or job never rewrites the past */
 function boost(type,how,mod){
-  const t=M.titles.find(t=>t.id===M.me.title)?.buff,j=M.me.job,n=items.get(mod)?.name||'';let x=1;
-  if(t==='all')x+=.05;else if(t&&(t===how||t===type||t==='paper'&&type==='result'))x+=.1;
+  const j=M.me.job,n=items.get(mod)?.name||'';let x=1;
+  for(const{buff:t}of M.held)if(t==='all')x+=.05;else if(t&&(t===how||t===type||t==='paper'&&type==='result'))x+=.1;
   if(j==='advocate'&&type==='result'||j==='chronicler'&&/^History/.test(n)||j==='cartographer'&&/^Geography/.test(n)||j==='novelist'&&/^English/.test(n))x+=.1;
   return Math.round(x*100)/100;
 }
 function quests(date,ses,dives,res,conf){const on=a=>a.filter(x=>x.date===date);return[['Revise for 45 minutes',on(ses).reduce((a,s)=>a+s.min,0),45],['Pass a recap or log a past paper',on(dives).filter(passed).length+on(res).length,1],['Rate your confidence in 3 topics',on(conf).length,3]]}
+/* below level 5 you can hold one title, below 10 two, and one more every 5 levels. The rest wait in your collection */
+const heldOf=lv=>{const me=items.get('me')||{};return[...new Set(me.titles||(me.title?[me.title]:[]))].map(id=>({...items.get(id),id})).filter(t=>t.kind==='title').slice(0,slots(lv))};
 function model(){
   const at=(a,b)=>(a.at||0)-(b.at||0),mods=of('module').sort(at),skills=of('skill').sort(at),ses=of('session').sort(at),ranks=of('rank'),dives=of('dive').filter(d=>d.qs).sort(at),conf=of('conf').sort(at),buys=of('buy'),passes=of('pass').sort(at),res=of('result').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.at-b.at);
   const best={},ev=[],sealed={},x=e=>e.x||1,lastPass={};let locked=0;
@@ -556,7 +558,7 @@ function model(){
   const ok=r=>r[0]==='E'||lv>=r[1]&&peak>=r[2]&&tested.length>=Math.min(r[3],Math.max(1,mods.length)),rank=RANKS.find(ok)[0];
   const today=ses.filter(s=>s.date===day()).reduce((a,s)=>a+s.min,0),slept=items.get('sleep-'+day())?.h,max=100+10*(lv-1),tired=slept===undefined?null:clamp(Math.round((8-slept)*20+Math.max(0,today-240)/6),0,100);
   const M={mods,skills,ev:ev.sort((a,b)=>b.at-a.at),ses,res,dives,xp,lv,min,peak,tested:tested.length,rk:ranks.length,me:items.get('me')||{},boss:items.get('boss'),rank,top,deep,done,passes,
-    titles:of('title').sort(at),pts:Math.max(0,xp-spent),locked,sealed:Object.values(sealed),free:days*3-Object.entries(alloc).reduce((a,[k,v])=>a+(items.has(k)?v:0),0),slept,tired,max,hp:Math.round(max*(1-(tired??0)/100)),charge:chargeOf(items.get('sleep-'+day())),mp:Math.round(max*Math.max(0,chargeOf(items.get('sleep-'+day()))-today/360)),mins:today,today:quests(day(),ses,dives,res,conf)};
+    titles:of('title').sort(at),slots:slots(lv),held:heldOf(lv),pts:Math.max(0,xp-spent),locked,sealed:Object.values(sealed),free:days*3-Object.entries(alloc).reduce((a,[k,v])=>a+(items.has(k)?v:0),0),slept,tired,max,hp:Math.round(max*(1-(tired??0)/100)),charge:chargeOf(items.get('sleep-'+day())),mp:Math.round(max*Math.max(0,chargeOf(items.get('sleep-'+day()))-today/360)),mins:today,today:quests(day(),ses,dives,res,conf)};
   const bought=new Set(buys.map(b=>b.item));
   M.own=new Set(WEAR.filter(([s,k,,p,,t])=>bought.has(s+':'+k)||t===1||typeof t==='function'&&t(M)).map(w=>w[0]+':'+w[1]));return M;
 }
@@ -641,7 +643,7 @@ function act(changes,msg){ // changes: [[id,newValue|null]]
   const got=WEAR.filter(w=>!w[3]&&M.own.has(w[0]+':'+w[1])&&!before.own.has(w[0]+':'+w[1])).map(w=>w[2].toLowerCase()),rose='EDCBAS'.indexOf(M.rank)>'EDCBAS'.indexOf(before.rank);
   if(M.lv>before.lv||got.length||rose){
     $('u-lv').textContent=rose?M.rank+'-rank':M.lv>before.lv?'Level '+M.lv:'Unlocked';$('u-me').innerHTML=hero(M.me);
-    $('u-txt').textContent=(rose?'Your past papers have raised your rank. ':'')+(got.length?'New in your wardrobe: '+got.join(', ')+'.':M.lv>before.lv?'Every stat has gone up by 1.':'');
+    $('u-txt').textContent=(rose?'Your past papers have raised your rank. ':'')+(got.length?'New in your wardrobe: '+got.join(', ')+'.':M.lv>before.lv?'Every stat has gone up by 1.':'')+(M.slots>before.slots?` You can now hold ${M.slots} titles.`:'');
     if(!$('up').open)$('up').showModal();
   }
   return d;
@@ -707,7 +709,7 @@ const clock=ms=>{const s=Math.floor(ms/1000),h=Math.floor(s/3600);return(h?h+':'
 const ran=t=>t.ms+(t.on?Date.now()-t.on:0);
 /* ---------- the new panels ---------- */
 function panels(){
-  const st=M.me.title&&M.titles.find(t=>t.id===M.me.title),job=JOBS[M.me.job]?M.me.job:'none';
+  const st=M.held.length?{name:M.held.map(t=>t.name).join(', ')}:null,job=JOBS[M.me.job]?M.me.job:'none';
   $('purse').textContent=M.pts+' points';
   paint('st-list',`<div class="ln"><span>Name</span><b>${esc(M.me.name||'Unnamed')}</b><span></span></div>
   <div class="ln"><span>Level</span><b>${M.lv}, ${M.rank}-rank</b><span></span></div>
@@ -723,7 +725,8 @@ function panels(){
   paint('hex',M.mods.length<3?'<h2>Academic ability</h2><p>Add at least three modules to draw your chart.</p>':m?`<div class="hd"><div><h2 style="margin:0">${esc(m.b)}</h2><p>${esc(m.a)}</p></div><button data-act="subj" data-id="">All subjects</button></div>`+radar([['Coverage',m.cov],['Recall',m.recall],['Exam marks',m.last],['Confidence',m.conf,'Unrated'],['Stamina',Math.min(100,m.min/12)],['Consistency',m.steady]].map(([b,v,o])=>({b,v:Math.round(v??0),t:v===null||v===undefined?o||'Untested':Math.round(v)})),100):'<h2>Academic ability</h2>'+radar(M.mods.map(m=>({id:m.id,a:m.a,b:m.b,v:m.stat})),max));
   paint('stats',m?`<h2>How it's worked out</h2><div class="ln"><span>Stat</span><b>${m.stat}</b><span></span></div><p>10 to start, ${M.lv-1} from your level, ${m.pts} from quest points and ${Math.round(m.proof/2)} from recaps and past papers.</p><h3>Next move</h3><p>${esc(advice(m))}</p><h3>The six points</h3><p>Coverage is how far your topics have moved. Recall averages your last three recaps. Exam marks is your latest paper. Stamina fills at 20 hours, and consistency at six study days in two weeks.</p>`
   :`<div class="hd"><h2>Stats</h2><b style="color:var(--a)">${M.free} point${M.free===1?'':'s'} to spend</b></div>${M.mods.map(m=>`<div class="st"><button data-act="subj" data-id="${esc(m.id)}">${esc(m.b)}<small>${esc(m.a||'Open its chart')}</small></button><span class="n">${m.stat}</span><button data-act="plus" data-id="${esc(m.id)}" aria-label="Add a point to ${esc(m.name)}" ${M.free>0?'':'disabled'}>+1</button></div>`).join('')}<p style="border-top:1px solid #444;padding-top:12px;font-size:15px;color:var(--g)">Each level adds 1 to everything. Finishing the daily quest gives 3 points to place. Recaps and past papers add up to 50. Tap a subject for its own chart.</p>`);
-  paint('t-list',M.titles.map(t=>{const on=M.me.title===t.id;return`<div class="ti"><div><b>${esc(t.name)}</b><p>${esc(t.org)}</p><p>${BUFFS[t.buff]||''}</p></div><div class="chips"><button data-act="equip" data-id="${esc(t.id)}" ${on?'class="go"':''}>${on?'Equipped':'Equip'}</button><button class="quiet" data-act="deltitle" data-id="${esc(t.id)}">Remove</button></div></div>`}).join('')||'<p style="padding:14px 0">No titles yet.</p>');
+  $('t-slots').textContent=`Holding ${M.held.length} of ${M.slots}. Your ${['','','second','third','fourth','fifth','sixth'][M.slots+1]||'next'} slot opens at level ${M.slots*5}.`;
+  paint('t-list',M.titles.map(t=>{const on=M.held.some(h=>h.id===t.id),full=!on&&M.held.length>=M.slots;return`<div class="ti"><div><b>${esc(t.name)}</b><p>${esc(t.org)}</p><p>${BUFFS[t.buff]||''}${on?'':' while held'}</p></div><div class="chips"><button data-act="equip" data-id="${esc(t.id)}" ${on?'class="go"':full&&M.slots>1?'disabled title="Let go of a title first"':''}>${on?'Holding':full?M.slots>1?'Slots full':'Swap to this':'Hold'}</button><button class="quiet" data-act="deltitle" data-id="${esc(t.id)}">Remove</button></div></div>`}).join('')||'<p style="padding:14px 0">No titles yet.</p>');
   const units=(M.mods.map(m=>`<optgroup label="${esc(m.name)}">${m.topics.map(t=>`<option value="${esc(m.id+'|'+t.id)}">${esc(t.n)}</option>`).join('')}<option value="${esc(m.id)}|">${m.topics.length?'All of '+esc(m.b):esc(m.name)}</option></optgroup>`).join(''));
   for(const i of['s-unit','tm-unit'])if(i==='s-unit'||!$(i).innerHTML.includes('k:free')||cache.tmu!==units)paint(i,units||'<option value="">Add a module under Subjects first</option>');
   const T=of('timer').sort((a,b)=>a.at-b.at);
@@ -756,7 +759,7 @@ addEventListener('hashchange',()=>{view();if(location.hash==='#schedule')centre(
 function more(a,d){const{id,n}=d,now=Date.now();
   if(a==='subj'){sel=id;render();if(innerWidth<821)$('hex').scrollIntoView({block:'start'})}
   if(a==='plus'&&M.free>0){const p={...(items.get('alloc')?.pts||{})};p[id]=(p[id]||0)+1;act([['alloc',{kind:'alloc',pts:p}]],'Stat raised.')}
-  if(a==='equip')act([['me',{...M.me,kind:'me',title:M.me.title===id?'':id}]],M.me.title===id?'Title taken off.':'Title equipped.');
+  if(a==='equip'){const H=M.held.map(t=>t.id),on=H.includes(id);if(!on&&H.length>=M.slots&&M.slots>1)return;const L=on?H.filter(x=>x!==id):M.slots===1?[id]:[...H,id];act([['me',{...M.me,kind:'me',titles:L,title:L[0]||''}]],on?'Title put back.':H.length&&M.slots===1?'Titles swapped.':'Title held.')}
   if(a==='deltitle')act([[id,null]],'Title removed.');
   if(a==='toggle'){const t=raw(id);if(t.on){t.ms+=now-t.on;t.on=0;write(id,t)}else{wake();pauseAll();t.on=now;delete t.stop;write(id,t)}render()}
   if(a==='droptimer')act([[id,null]],'Timer discarded.');
