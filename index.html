@@ -114,10 +114,15 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 .t.f1{border-style:dashed}.t.f2,.t.f3{border-style:dashed;background:#fff repeating-conic-gradient(#0000 0 75%,#0002 0 100%) 0 0/8px 8px;color:var(--k)}.t.f3{background-size:4px 4px}.t .fd{font-weight:700}
 #fading .sl{border-color:var(--k)}#fading .sl p{color:inherit}.ck{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;min-height:44px;font-size:16px}.ck[hidden]{display:none}.ck input{appearance:none;width:26px;height:26px;min-height:0;padding:0;border:2px solid var(--w)}.ck input:checked{background:var(--a);border-color:var(--a);box-shadow:inset 0 0 0 5px #101012}.ck small{display:block;color:var(--g);font-size:14px}.mv{border-top:1px solid #444;padding:9px 0;display:grid;gap:2px}.mv b{font-weight:400}.mv span{font-size:14px;color:var(--a)}.mv i{font-style:normal;color:var(--g)}.mv.no span{color:var(--w);font-weight:700}#else>p,#moved .hd{margin-bottom:12px}.nw{display:none}.n2{display:none}@media(max-width:480px){.w2{display:none}.n2{display:inline}}
 @media(max-width:820px){#plan,.two2{grid-template-columns:minmax(0,1fr)}.nw{display:inline}nav a{padding:9px 5px!important;font-size:14px!important}}
+#smode{max-width:340px;margin:0 0 18px}#smode button{margin:0;border:2px solid var(--w);background:none;color:var(--w)}#smode button+button{margin-left:-2px}#smode button[aria-pressed=true]{background:var(--w);color:var(--k)}
+.er{border-top:1px solid #444;padding:14px 0;display:grid;grid-template-columns:124px 124px minmax(0,1fr) auto;gap:8px;align-items:start}.er input,.er select,.er textarea{width:100%;min-width:0;margin:0;min-height:44px;padding:8px 10px}.er textarea{field-sizing:content;min-height:44px;height:auto;resize:none;line-height:1.35}.er.done textarea{color:var(--g)}
+.er details{grid-column:1/-1;margin:0!important;padding:0!important;border:0!important}.er input[type=time]{padding:8px}.er input[type=time]::-webkit-calendar-picker-indicator{display:none}.er summary{margin:0!important;cursor:pointer;font-size:14px;color:var(--g);width:max-content;padding:4px 0}.er .mo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:8px 0 4px}.er .mo label{font-size:14px;display:block}.er .cl{grid-column:1/-1;font-size:14px;color:var(--a);margin:0}.er .cl:empty{display:none}.er .x{min-height:44px;min-width:44px;padding:0}
+@media(max-width:700px){#ed-bar{gap:6px}#ed-bar button{padding-left:8px;padding-right:8px}.er{grid-template-columns:1fr 1fr auto}.er .nm{grid-column:1/-1;grid-row:2}.er .mo{grid-template-columns:1fr 1fr}}
+#ed-bar button{padding-left:12px;padding-right:12px}#ed-msg:empty{display:none}#ed-bar{position:sticky;bottom:0;background:var(--k);border-top:2px solid var(--w);padding:12px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tk p[data-act]{cursor:pointer}.tk p[data-act]:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 </style>
-<section class="band" data-v="schedule" style="padding-bottom:0"><div class="in"><div class="hd"><h2>Schedule</h2><button data-act="today">Jump to today</button></div><div id="strip"></div></div></section>
+<section class="band" data-v="schedule" style="padding-bottom:0"><div class="in"><div class="hd"><h2>Schedule</h2><button data-act="today">Jump to today</button></div><div class="seg" id="smode" role="group" aria-label="Schedule view"><button data-act="viewday">My day</button><button data-act="editday">Edit</button></div><div id="strip"></div></div></section>
 <section class="band" data-v="schedule" style="padding-top:8px"><div class="in" id="plan"><div style="display:grid;gap:32px"><div class="sys"><div id="dayview"></div>
-<form id="f-task" class="sf" hidden><h3>Add a task</h3><label>Task<input id="tk-n" maxlength="160" required></label><div class="row"><label>From<input id="tk-a" type="time"></label><label>To<input id="tk-b" type="time"></label></div><div class="row"><label>Type<select id="tk-k"></select></label><label>Unit (optional)<select id="tk-u"></select></label></div><button class="go">Add task</button></form></div>
+<div id="editview" hidden></div></div>
 <div class="sys" id="else"><h2>Did something else?</h2><p>Type what you really did. You get the XP, and the plan rearranges itself around it.</p>
 <form id="f-else" class="sf"><label>What I did<input id="el-n" maxlength="160" required placeholder="e.g. read two chapters of Frankenstein"></label>
 <div class="row"><label>Hours<input id="el-h" type="number" min="0" max="12" inputmode="numeric"></label><label>Minutes<input id="el-m" type="number" min="0" max="600" inputmode="numeric"></label></div>
@@ -680,7 +685,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='rank'){toLog('skill','k-why');$('k-skill').value=id}
   if(a==='toresult'){toLog('result','r-name');setOf()}
   if(a==='slot'){slot=n;trying=null;render()}
-  more(a,b.dataset);sourceAct(a,id);planAct(a,id);elseAct(a);timerAct(a,id);overAct(a,id);
+  more(a,b.dataset);sourceAct(a,id);planAct(a,id);elseAct(a);timerAct(a,id);overAct(a,id);editAct(a,id);
   if(a==='wear'){const s=b.dataset.s;if(M.own.has(s+':'+n)){trying=null;act([['me',{...M.me,kind:'me',[s]:n}]],'Look changed.')}else{trying=[s,n];render();if(innerWidth<761)$('w-side').scrollIntoView({block:'start'})}}
   if(a==='conf')act([[`c-${t}-${day()}`,{kind:'conf',mod:id,topic:t,v:+n,date:day(),at:Date.now()}]],'Confidence logged.');
   if(a==='skip'){$('g-ans').value='';answer()}
@@ -889,22 +894,20 @@ const long=d=>asDate(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric'
 const startOf=t=>/^\d\d:/.test(t.t||'')?(+t.t.slice(0,2)<5?+t.t.slice(0,2)+24+t.t.slice(2,5):t.t.slice(0,5)):/^Morn/.test(t.t)?'06:00':/^From (\d.*)/.test(t.t)?RegExp.$1:/^Until/.test(t.t)?'05:01':'22:59';
 function row(t,late){
   const on=ticked(t.id),i=esc(t.id),[m,u]=(t.u||'').split('|');
-  if(t.k==='event')return`<div class="tk ev"><p>${esc(t.n)}<small>${esc(t.t||'')}</small></p>${edit?tools(t):''}</div>`;
-  return`<div class="tk ${on?'done':''} ${t.k==='exam'?'exam':''}"><button class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}" data-act="tick" data-id="${i}"></button><p>${esc(t.n)}<small>${late?nice(t.d)+', ':''}${esc(t.t||'Any time')}${t.of?'. Covered: '+esc(t.of):''}${overNote(t)}</small></p><em>+${t.x}</em>${edit&&!late?tools(t):!on&&t.k==='drill'&&!late?`<div class="chips"><button data-act="godrill">Open them</button></div>`:!on&&(late||STUDY(t))?`<div class="chips">${late?`<button data-act="movetoday" data-id="${i}">Do it today</button>`:''}${STUDY(t)&&!late?`<button data-act="timeit" data-id="${i}">Countdown ${mins(taskLen(t))}</button><button data-act="timeup" data-id="${i}">Count up</button>`:''}</div>`:on&&STUDY(t)&&!t.did&&!items.has('over-'+t.id)?`<div class="chips"><button class="quiet" data-act="tooklong" data-id="${i}">Took longer than planned</button></div>`:''}</div>`}
-const tools=t=>`<div class="chips"><input type="date" id="mv-${esc(t.id)}" data-move="${esc(t.id)}" value="${esc(t.d)}" aria-label="Move ${esc(t.n)} to another day"><button class="quiet" data-act="deltask" data-id="${esc(t.id)}">Remove</button></div>`;
+  if(t.k==='event')return`<div class="tk ev"><p data-act="edittask" data-id="${i}" title="Tap to edit">${esc(t.n)}<small>${esc(t.t||'')}</small></p></div>`;
+  return`<div class="tk ${on?'done':''} ${t.k==='exam'?'exam':''}"><button class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}" data-act="tick" data-id="${i}"></button><p data-act="edittask" data-id="${i}" title="Tap to edit">${esc(t.n)}<small>${late?nice(t.d)+', ':''}${esc(t.t||'Any time')}${t.of?'. Covered: '+esc(t.of):''}${overNote(t)}</small></p><em>+${t.x}</em>${!on&&t.k==='drill'&&!late?`<div class="chips"><button data-act="godrill">Open them</button></div>`:!on&&(late||STUDY(t))?`<div class="chips">${late?`<button data-act="movetoday" data-id="${i}">Do it today</button>`:''}${STUDY(t)&&!late?`<button data-act="timeit" data-id="${i}">Countdown ${mins(taskLen(t))}</button><button data-act="timeup" data-id="${i}">Count up</button>`:''}</div>`:on&&STUDY(t)&&!t.did&&!items.has('over-'+t.id)?`<div class="chips"><button class="quiet" data-act="tooklong" data-id="${i}">Took longer than planned</button></div>`:''}</div>`}
 function schedule(){
   const P=plan(),now=day(),ds=[...new Set(P.tasks.map(t=>t.d))].sort();if(!ds.includes(now)&&(!ds.length||now>ds[0]&&now<ds.at(-1)))ds.push(now),ds.sort();
   if(!sd)sd=ds.includes(now)?now:now<ds[0]?ds[0]:ds.at(-1)||now;if(!ds.includes(sd))ds.push(sd),ds.sort();
   const can=d=>P.tasks.filter(t=>t.d===d&&t.k!=='event'),pc=a=>a.length?a.filter(t=>ticked(t.id)).length/a.length*100:0;
   paint('strip',ds.map(d=>{const a=can(d),x=asDate(d);return`<button data-act="day" data-id="${d}" aria-pressed="${d===sd}" class="${a.some(t=>t.k==='exam')?'ex':''} ${d===now?'now':''}"><small>${x.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>${x.getDate()}</b><small>${a.some(t=>t.k==='exam')?'Exam':x.toLocaleDateString('en-GB',{month:'short'})}</small><i><u style="width:${pc(a)}%"></u></i></button>`}).join(''));
   const T=P.tasks.filter(t=>t.d===sd).sort((a,b)=>startOf(a)<startOf(b)?-1:1),c=can(sd),done=c.filter(t=>ticked(t.id)).length;
-  paint('dayview',`<div class="hd"><h2>${long(sd)}</h2><div class="chips"><button data-act="goelse">Did something else</button><button data-act="editday">${edit?'Done':'Edit day'}</button></div></div><p style="margin-bottom:14px">${c.length?done===c.length?'Day cleared. 40 bonus XP earned.':`${done} of ${c.length} done. Clear them all for 40 bonus XP.`:P.tasks.length?'Nothing planned.':mode==='wait'?'Loading your schedule from your account.':mode==='local'&&window.claude?'Your schedule is saved in your Claude account, but this page could not reach it. Reload the page to try again.':'No schedule here yet. Use Edit day to add your first task.'}</p>${T.map(t=>row(t)).join('')}`);
-  $('f-task').hidden=!edit;
+  paint('dayview',`<div class="hd"><h2>${long(sd)}</h2><div class="chips"><button data-act="goelse">Did something else</button></div></div><p style="margin-bottom:14px">${c.length?done===c.length?'Day cleared. 40 bonus XP earned.':`${done} of ${c.length} done. Clear them all for 40 bonus XP.`:P.tasks.length?'Nothing planned.':mode==='wait'?'Loading your schedule from your account.':mode==='local'&&window.claude?'Your schedule is saved in your Claude account, but this page could not reach it. Reload the page to try again.':'No schedule here yet. Use Edit to add your first task.'}</p>${T.map(t=>row(t)).join('')}`);
+  $('dayview').hidden=edit;$('editview').hidden=!edit;document.querySelectorAll('#smode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.act==='editday')===edit));if(edit)drawEdit();
   const L=P.tasks.filter(t=>t.d<now&&!ticked(t.id)&&!['event','rest','exam','drill','travel'].includes(t.k));$('late').hidden=!L.length;
   paint('late',L.length?`<h2>Left from earlier</h2><p>${L.length} task${L.length>1?'s':''}. Tick it if you did it, move it if you still need it, and let the rest go.</p><p style="margin:12px 0"><button class="go" data-act="refit">Fit them back in for me</button></p>${L.slice(-8).reverse().map(t=>row(t,1)).join('')}`:'');
   paint('exams',`<h2>Mocks</h2>${(P.exams||[]).map(e=>{const g=gap(now,e.d);return`<div class="xm"><div class="hd"><b>${esc(e.n)}</b><b style="color:var(--a)">${g>1?g+' days':g===1?'Tomorrow':g===0?'Today':'Done'}</b></div><p>${nice(e.d)}, ${esc(e.t)}</p><p>${esc(e.c)}</p></div>`}).join('')||'<p>No exams added.</p>'}`);
   paint('prog',`<h2>Progress</h2>${Object.keys(KIND).filter(k=>!['event','rest','exam','drill','travel'].includes(k)).map(k=>{const a=P.tasks.filter(t=>t.k===k);return a.length?`<div class="pg"><span>${KIND[k]}</span><div class="m v"><i style="width:${pc(a)}%"></i></div><b>${a.filter(t=>ticked(t.id)).length}/${a.length}</b></div>`:''}).join('')}<p style="margin-top:12px;font-size:15px;color:var(--g)">Ticking a task pays XP and points straight away. Timed hours are separate: they pay more, but stay sealed until you pass the recap.</p>`);
-  paint('tk-k',Object.entries(KIND).map(([k,n])=>`<option value="${k}">${n}</option>`).join(''));
 }
 const centre=()=>{const b=document.querySelector('#strip [aria-pressed=true]'),s=$('strip');if(b)s.scrollLeft=b.offsetLeft-s.offsetLeft-s.clientWidth/2+b.clientWidth/2};
 const setTask=(id,f)=>{const p=structuredClone(plan()),t=p.tasks.find(t=>t.id===id);if(t)f(t,p);return['plan',p]};
@@ -929,7 +932,7 @@ function drills(){
   paint('qb',`<p style="margin:16px 0"><button class="go" data-act="dquote" ${qd.length?'':'disabled'}>${qd.length?`Practise ${Math.min(7,qd.length)} of ${qd.length} due`:'Nothing due today'}</button></p><p><b>${Q.length}</b> quotes, <b>${Q.filter(q=>q.step>3).length}</b> secure</p><div class="lst">${Object.entries(by).map(([u,a])=>{const n=u.split('|');return`<details><summary><b>${esc(items.get(n[0])?.topics?.find(t=>t.id===n[1])?.n||'Other')}</b>, ${a.length} quotes, ${a.filter(q=>q.due<=day()).length} due</summary><p><button data-act="dtext" data-id="${esc(u)}">Practise this text</button></p>${a.map(q=>`<p>${esc(q.q)}<br><small>${esc(cue(q))}. ${when(q.due)}</small> <button class="quiet" data-act="delquote" data-id="${esc(q.id)}">Remove</button></p>`).join('')}</details>`}).join('')||'<p>No quotes yet. Add your first one below.</p>'}</div>`);
   const eng=M.mods.filter(m=>/^English/.test(m.name)),us=(eng.length?eng:M.mods).flatMap(m=>m.topics.map(t=>`<option value="${esc(m.id+'|'+t.id)}">${esc(t.n)}</option>`)).join('');paint('qt-u',us);paint('pl-u',us);
   paint('pl-s',of('src').filter(s=>!s.scan).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('')||'<option value="">Add a PDF above first</option>');
-  paint('mx-u',$('s-unit').innerHTML);paint('tk-u','<option value="">None</option>'+$('s-unit').innerHTML);
+  paint('mx-u',$('s-unit').innerHTML);
   const F=M.mods.flatMap(m=>m.topics.filter(t=>t.f).map(t=>({m,t}))).sort((a,b)=>b.t.age-a.t.age);$('fading').hidden=!F.length;
   paint('fading',F.length?`<h2>Fading</h2><p class="lead">You knew these, but haven't touched them lately. They count for less until you refresh them with a recap.</p><div style="margin-top:18px">${F.slice(0,6).map(({m,t})=>`<div class="sl"><div><b>${esc(t.n)}</b><p>${esc(m.name)}. ${t.fn} since you last worked on it</p></div><button class="go" data-act="recap" data-id="${esc(m.id+'|'+t.id)}">Refresh</button></div>`).join('')}</div>`:'');
 }
@@ -976,7 +979,6 @@ async function pull(){
     else{act(ok.map((q,i)=>['q'+uid()+i,{kind:'quote',u,q:String(q.q).trim(),who:String(q.who||'Narrator').slice(0,60),where:String(q.where||'').slice(0,60),theme:String(q.theme||'key quote').slice(0,80),at:Date.now()+i}]),ok.length+' quotes added.');out(`${ok.length} added. Each one was checked against the words in your PDF.`)}
   }catch(e){out(e?.msg||oops(e))}busy=0}
 Object.assign(forms,{
- 'f-task'(){const a=$('tk-a').value,b=$('tk-b').value,k=$('tk-k').value,p=structuredClone(plan());p.kind='plan';p.exams=p.exams||[];p.tasks.push({id:'n'+uid(),d:sd,t:a?b?a+'–'+b:a:'Any time',k,n:$('tk-n').value.trim(),x:({event:0,rest:10,drill:10,travel:10,exam:50})[k]??30,u:$('tk-u').value});act([['plan',p]],'Task added.');$('tk-n').value=''},
  'f-mx'(){const[mod,topic]=$('mx-u').value.split('|');act([['x'+uid(),{kind:'mx',q:$('mx-q').value.trim(),best:$('mx-a').value.trim(),mod:mod||'',topic:topic||'',date:day(),at:Date.now()}]],'Added. It comes back tomorrow.');$('mx-q').value=$('mx-a').value=''},
  'f-quote'(){act([['q'+uid(),{kind:'quote',u:$('qt-u').value,q:$('qt-q').value.trim(),who:$('qt-w').value.trim(),where:$('qt-p').value.trim(),theme:$('qt-t').value.trim(),at:Date.now()}]],'Quote added.');for(const k of['qt-q','qt-w','qt-p','qt-t'])$(k).value=''},
  'f-pull':pull,
@@ -987,10 +989,8 @@ function planAct(a,id){
   if(a==='godrill'){go('quiz');$('drills').scrollIntoView()}
   if(a==='day'){sd=id;schedule()}
   if(a==='today'){sd='';schedule();centre()}
-  if(a==='editday'){edit=!edit;schedule()}
   if(a==='tick'){const k='tick-'+id,t=plan().tasks.find(t=>t.id===id);if(items.has(k))act([[k,null]],'Unticked.');else if(t)act([[k,{kind:'tick',n:t.n,xp:t.x,date:day(),at:Date.now()}]],t.k==='exam'?'Exam survived.':'Task done.')}
   if(a==='movetoday')act([setTask(id,t=>{t.d=day()})],'Moved to today.');
-  if(a==='deltask')act([setTask(id,(t,p)=>{p.tasks=p.tasks.filter(x=>x.id!==id)})],'Task removed.');
   if(a==='dbank')begin2('bank',bank().filter(x=>x.step<3&&x.due<=day()));
   if(a==='dquote')begin2('quote',quotes().filter(q=>q.due<=day()).sort(()=>Math.random()-.5));
   if(a==='dtext')begin2('quote',quotes().filter(q=>q.u===id).sort((x,y)=>x.due<y.due?-1:x.due>y.due?1:Math.random()-.5));
@@ -1196,6 +1196,48 @@ $('od').addEventListener('click',e=>{const a=e.target.closest('[data-ov]')?.data
   if(a==='take')overDone()});
 const overNote=t=>{const o=items.get('over-'+t.id);return o?`<span class="ov">. ${hrs(o.by)} over, ${o.xp?`−${-o.xp} XP`:'excused'}</span>`:''};
 function overAct(a,id){if(a==='tooklong'){const T=plan().tasks.find(t=>t.id===id);if(T){const n=taskLen(T);openOver({task:T,plan:n,took:n,ask:1,ch:[],msg:'Noted.'})}}}
+/* ---------- instant editing: every box saves itself ---------- */
+const EX={event:0,rest:10,drill:10,travel:10,exam:50},RNG=/^\d\d:\d\d–\d\d:\d\d$/;
+let edSig='',edUndo=[],edOpen='';
+const edKey=t=>/any time/i.test(t.t||'')||!t.t?-1:span(t)?.[0]??-1,edList=()=>plan().tasks.filter(t=>t.d===sd).sort((a,b)=>edKey(a)-edKey(b)),sigOf=()=>sd+JSON.stringify(edList());
+const ends=t=>{const x=(t.t||'').match(/\d\d:\d\d/g)||[];return/^Until/.test(t.t)?['',x[0]||'']:[x[0]||'',x[1]||'']};
+/* turn the two time boxes back into the wording the schedule uses */
+function when2(a,b,old){if(a&&b)return a===b?a:a+'–'+b;if(a)return/^From/.test(old)?'From '+a:a;if(b)return'Until '+b;return/any time/i.test(old||'')?old:'Any time'}
+function clashes(){const L=edList().filter(t=>RNG.test(t.t)&&!t.did||/^(From|Until)/.test(t.t)),o={};for(const t of edList()){const s=span(t),m=[];if(s&&RNG.test(t.t)){if(s[1]<s[0])m.push('Ends before it starts');else for(const x of L)if(x!==t&&x.id!==t.id&&!t.did){const y=span(x);if(s[0]<y[1]&&y[0]<s[1])m.push('Overlaps with '+x.n)}}o[t.id]=m.join('. ')}return o}
+function drawEdit(){
+  const s=sigOf()+(M?.mods.length||0);if(s===edSig)return;edSig=s;
+  const T=edList(),C=clashes(),units='<option value="">None</option>'+$('s-unit').innerHTML,f=document.activeElement?.id;
+  $('editview').innerHTML=`<div class="hd"><h2>${long(sd)}</h2></div><p style="margin-bottom:14px">Change anything. It saves as you go, and times before 05:00 count as that night.</p>${T.map(t=>{const i=esc(t.id),[a,b]=ends(t);return`<div class="er ${ticked(t.id)?'done':''}" data-er="${i}"><input type="time" id="ea-${i}" data-ed="a" value="${a}" aria-label="Start"><input type="time" id="eb-${i}" data-ed="b" value="${b}" aria-label="End"><textarea class="nm" id="en-${i}" data-ed="n" rows="1" maxlength="160" aria-label="Task">${esc(t.n)}</textarea><button class="quiet x" data-act="edel" data-id="${i}" aria-label="Remove ${esc(t.n)}" title="Remove">✕</button><p class="cl" id="ec-${i}">${esc(C[t.id])}</p><details ${edOpen===t.id?'open':''}><summary>More</summary><div class="mo"><label>Move to<input type="date" id="ed-${i}" data-ed="d" value="${esc(t.d)}"></label><label>Type<select id="ek-${i}" data-ed="k">${Object.entries(KIND).map(([k,n])=>`<option value="${k}" ${k===t.k?'selected':''}>${n}</option>`).join('')}</select></label><label>Unit<select id="eu-${i}" data-ed="u">${units}</select></label></div><div class="chips"><button data-act="edup" data-id="${i}">Duplicate</button><button data-act="eweek" data-id="${i}">Repeat for 4 weeks</button></div></details></div>`}).join('')||'<p style="padding:14px 0">Nothing on this day yet.</p>'}<div id="ed-bar"><button class="go" data-act="eadd">+ Add</button><button data-act="eback" aria-label="Move the rest of the day 15 minutes earlier" title="Move the rest of the day 15 minutes earlier">−15 min</button><button data-act="elater" aria-label="Move the rest of the day 15 minutes later" title="Move the rest of the day 15 minutes later">+15 min</button><button data-act="eundo" id="ed-undo">Undo</button><span id="ed-msg" role="status" style="font-size:14px;color:var(--g)"></span></div>`;
+  for(const t of T){const e=$('eu-'+t.id);e.value=t.u||'';if(e.selectedIndex<0)e.value=''}
+  $('ed-undo').disabled=!edUndo.length;if(f&&$(f))$(f).focus({preventScroll:true})}
+/* quiet=1 leaves the boxes alone, so typing and tabbing are never interrupted */
+function edSave(fn,msg,quiet){const P=structuredClone(plan());P.kind='plan';P.exams=P.exams||[];fn(P);edUndo.push(plan());edUndo=edUndo.slice(-40);undoSet=null;$('toast').hidden=true;write('plan',P);if(quiet)edSig=sigOf()+(M?.mods.length||0);render();const C=clashes();if(quiet)for(const i in C)if($('ec-'+i))$('ec-'+i).textContent=C[i];$('ed-undo').disabled=false;$('ed-msg').textContent=msg}
+let typed=0;document.addEventListener('pointerdown',()=>{typed=0});
+const edChange=e=>{
+  const f=e.target.dataset?.ed,id=e.target.closest?.('[data-er]')?.dataset.er;if(!f||!id)return;const t=plan().tasks.find(t=>t.id===id);if(!t)return;const v=e.target.value.trim(),up=g=>P=>g(P.tasks.find(t=>t.id===id),P);
+  if(f==='a'||f==='b'){const w=when2($('ea-'+id).value,$('eb-'+id).value,t.t);if(w!==t.t)edSave(up(t=>{t.t=w}),'Saved',1)}
+  if(f==='n'){const n=v.replace(/\s+/g,' ');if(!n)e.target.value=t.n;else if(n!==t.n){const g=t.fresh&&kindOf(guess(n)||'k:other');edSave(up(t=>{t.n=n;if(g){t.k=g.k;t.x=EX[g.k]??30;g.u?t.u=g.u:delete t.u;delete t.fresh}}),'Saved',1);if(g){$('ek-'+id).value=g.k;$('eu-'+id).value=g.u||''}}}
+  if(f==='k')edSave(up(t=>{t.k=v;t.x=EX[v]??(t.x>10?t.x:30);delete t.fresh}),'Saved',1);
+  if(f==='u')edSave(up(t=>{v?t.u=v:delete t.u;delete t.fresh}),'Saved',1);
+  if(f==='d'){if(typed&&e.type==='change')return;if(!/^\d{4}-\d\d-\d\d$/.test(v)||v===t.d||v<'2020')return;edSave(up(t=>{t.d=v}),'Moved to '+nice(v))}};
+document.addEventListener('change',edChange);document.addEventListener('focusout',e=>{if(typed&&e.target.dataset?.ed==='d')setTimeout(()=>edChange({type:'done',target:e.target}))});
+document.addEventListener('keydown',e=>{if(e.target.dataset?.ed==='d'){typed=e.key!=='Tab'||typed;if(e.key==='Enter')e.target.blur()}if(e.target.dataset?.ed==='n'&&e.key==='Enter'){e.preventDefault();e.target.blur()}});
+document.addEventListener('toggle',e=>{const r=e.target.closest?.('[data-er]');if(r)edOpen=e.target.open?r.dataset.er:edOpen===r.dataset.er?'':edOpen},true);
+/* +/- 15 minutes: only what is still to do, and never fixed events, exams or anything already started today */
+const slide=n=>{const now=sd===day()?nowMin()-15:0,L=edList().filter(t=>!['event','exam'].includes(t.k)&&!t.did&&!ticked(t.id)&&RNG.test(t.t)&&span(t)[0]>=now),bad=L.some(t=>span(t)[0]+n<300||span(t)[1]+n>1739);
+  if(!L.length||bad){$('ed-msg').textContent=bad?'No room to move the day that way':'Nothing left to move';return}
+  const S=new Set(L.map(t=>t.id));edSave(P=>P.tasks.forEach(t=>{if(S.has(t.id)){const[a,b]=span(t);t.t=hm(a+n)+'–'+hm(b+n)}}),`${L.length} moved ${n>0?'later':'earlier'}`)};
+function editAct(a,id){
+  if(a==='editday'||a==='viewday'){edit=a==='editday';edSig='';schedule()}
+  if(a==='edittask'){const t=plan().tasks.find(t=>t.id===id);if(!t)return;sd=t.d;edit=true;edSig='';schedule();centre();const e=$('en-'+id);e.closest('.er').scrollIntoView({block:'center'});e.focus({preventScroll:true})}
+  if(a==='eadd'){const T=edList().filter(t=>RNG.test(t.t)&&!/^(Lights|In bed)/.test(t.n)),last=Math.max(sd===day()?nowMin():600,...T.map(t=>span(t)[1])),nid='n'+uid(),st=Math.min(last,1680);
+    edSave(P=>P.tasks.push({id:nid,d:sd,t:hm(st)+'–'+hm(Math.min(st+60,1739)),k:'other',n:'New task',x:30,fresh:1}),'Added');const e=$('en-'+nid);e.closest('.er').scrollIntoView({block:'center'});e.focus({preventScroll:true});e.select()}
+  if(a==='edel')edSave(P=>{P.tasks=P.tasks.filter(t=>t.id!==id)},'Removed');
+  if(a==='edup')edSave(P=>{const{did,of,...t}=P.tasks.find(t=>t.id===id);P.tasks.push({...t,id:'n'+uid()})},'Duplicated');
+  if(a==='eweek'){let c=0;edSave(P=>{const{did,of,...t}=P.tasks.find(t=>t.id===id);for(let w=1;w<5;w++){const d=dn(t.d,w*7);if(!P.tasks.some(x=>x.d===d&&x.n===t.n)){P.tasks.push({...t,id:'n'+uid(),d});c++}}},'');$('ed-msg').textContent=c?`Added to the next ${c} week${c>1?'s':''}`:'Already repeated'}
+  if(a==='eback')slide(-15);if(a==='elater')slide(15);
+  if(a==='eundo'&&edUndo.length){const P=edUndo.pop();write('plan',P);render();$('ed-undo').disabled=!edUndo.length;$('ed-msg').textContent='Undone'}
+}
 if(dv?.stage==='mark')dv.stage='stuck';
 render();gate();showDrill();centre();connect();
 }
