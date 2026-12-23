@@ -156,7 +156,12 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
     <p id="gain" aria-live="polite"></p>
   </div>
   <div style="display:grid;gap:32px;align-content:start">
-    <div class="sys"><h2>Timers</h2><p>One for each thing you study. Starting one pauses the others.</p><div id="tm"></div><form id="f-timer" class="row" style="border-top:1px solid #444;padding-top:14px"><label>Next up<select id="tm-unit"></select></label><button class="go">Start timer</button></form></div>
+    <div class="sys" id="timers"><h2>Timer</h2><div id="tm"></div>
+<form id="f-timer" class="sf"><div class="seg" role="radiogroup" aria-label="Timer type"><label><input type="radio" name="tmode" id="tm-up" value="up" checked><span>Count up</span></label><label><input type="radio" name="tmode" id="tm-down" value="down"><span>Countdown</span></label></div>
+<div id="tm-set" hidden><div class="chips" style="margin-bottom:12px"><button type="button" data-tl="5">5</button><button type="button" data-tl="25">25</button><button type="button" data-tl="45">45</button><button type="button" data-tl="60">60</button><button type="button" data-tl="90">90</button></div><div class="row"><label>Hours<input id="tl-h" type="number" min="0" max="12" inputmode="numeric"></label><label>Minutes<input id="tl-m" type="number" min="0" max="600" inputmode="numeric" value="25"></label></div></div>
+<label>What for<select id="tm-unit"></select></label><button class="go">Start</button>
+<label class="ck"><input type="checkbox" id="tm-snd" checked><span>Sound when a countdown ends</span></label></form></div>
+
     <div class="sys"><h2>Sealed XP</h2><div id="seal"></div></div>
   </div>
 </div></section>
@@ -306,6 +311,13 @@ dialog .n{font-size:64px}dialog svg{height:230px;margin:10px auto}dialog button{
 </div></section>
 </main>
 <footer><span>Erudition</span><span id="saved" role="status">Loading your save</span></footer>
+<style>.seg{display:grid;grid-template-columns:1fr 1fr}.seg label{display:block}.seg input{position:absolute;opacity:0;width:1px;height:1px;min-height:0;padding:0}.seg span{display:grid;place-items:center;min-height:48px;border:2px solid var(--w);font-weight:700;cursor:pointer;margin-left:-2px;font-size:16px}.seg label:first-child span{margin:0}.seg input:checked+span{background:var(--w);color:var(--k)}.seg input:focus-visible+span{outline:3px solid var(--a);outline-offset:2px}
+.tm{grid-template-columns:minmax(0,1fr)!important;border-top:0!important;border-bottom:1px solid #444;padding:0 0 18px!important;margin-bottom:18px;gap:10px!important}.tm .n{font-size:clamp(52px,8vw,84px)!important;line-height:1;font-variant-numeric:tabular-nums}.tm p{font-size:15px;color:var(--g)}
+.seg20{display:grid;grid-template-columns:repeat(20,1fr);gap:3px}.seg20 i{height:16px;background:#333}.seg20 i.on{background:var(--a)}.tm.up .n{color:var(--a);animation:blink 1s steps(2) 6}@keyframes blink{50%{opacity:.25}}
+#mini{position:fixed;left:16px;bottom:16px;z-index:8;background:var(--k);color:var(--w);border:2px solid var(--a);box-shadow:0 0 20px #e6ff0044;padding:6px 6px 6px 14px;display:flex;align-items:center;gap:12px;max-width:min(440px,calc(100vw - 32px))}#mini span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;font-size:14px}#mini b{font:700 26px/1 var(--px);color:var(--a);flex:none}#mini button{padding:6px 10px;flex:none;font-size:15px}
+.hasmini #toast{bottom:88px}.hasmini footer{padding-bottom:92px}
+</style>
+<div id="mini" role="status" hidden></div>
 <div id="toast" hidden><span></span><button class="quiet" id="undo">Undo</button></div>
 <dialog id="up"><p class="n" id="u-lv"></p><div id="u-me"></div><p id="u-txt"></p><button id="u-ok">Keep going</button></dialog>
 
@@ -608,7 +620,7 @@ let undoSet=null,tt;
 function act(changes,msg){ // changes: [[id,newValue|null]]
   const before=M;undoSet=changes.map(([id])=>[id,items.get(id)||null]);
   for(const[id,v]of changes)write(id,v);render();
-  const d=M.xp-before.xp;$('toast').firstChild.textContent=msg+(d>0?` +${d} XP`:'');$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000);
+  const d=M.xp-before.xp;$('toast').firstChild.textContent=msg+(d>0?` +${d} XP`:'');$('undo').hidden=false;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,7000);
   const got=WEAR.filter(w=>!w[3]&&M.own.has(w[0]+':'+w[1])&&!before.own.has(w[0]+':'+w[1])).map(w=>w[2].toLowerCase()),rose='EDCBAS'.indexOf(M.rank)>'EDCBAS'.indexOf(before.rank);
   if(M.lv>before.lv||got.length||rose){
     $('u-lv').textContent=rose?M.rank+'-rank':M.lv>before.lv?'Level '+M.lv:'Unlocked';$('u-me').innerHTML=hero(M.me);
@@ -660,7 +672,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='rank'){toLog('skill','k-why');$('k-skill').value=id}
   if(a==='toresult'){toLog('result','r-name');setOf()}
   if(a==='slot'){slot=n;trying=null;render()}
-  more(a,b.dataset);sourceAct(a,id);planAct(a,id);elseAct(a);
+  more(a,b.dataset);sourceAct(a,id);planAct(a,id);elseAct(a);timerAct(a,id);
   if(a==='wear'){const s=b.dataset.s;if(M.own.has(s+':'+n)){trying=null;act([['me',{...M.me,kind:'me',[s]:n}]],'Look changed.')}else{trying=[s,n];render();if(innerWidth<761)$('w-side').scrollIntoView({block:'start'})}}
   if(a==='conf')act([[`c-${t}-${day()}`,{kind:'conf',mod:id,topic:t,v:+n,date:day(),at:Date.now()}]],'Confidence logged.');
   if(a==='skip'){$('g-ans').value='';answer()}
@@ -695,9 +707,9 @@ function panels(){
   :`<div class="hd"><h2>Stats</h2><b style="color:var(--a)">${M.free} point${M.free===1?'':'s'} to spend</b></div>${M.mods.map(m=>`<div class="st"><button data-act="subj" data-id="${esc(m.id)}">${esc(m.b)}<small>${esc(m.a||'Open its chart')}</small></button><span class="n">${m.stat}</span><button data-act="plus" data-id="${esc(m.id)}" aria-label="Add a point to ${esc(m.name)}" ${M.free>0?'':'disabled'}>+1</button></div>`).join('')}<p style="border-top:1px solid #444;padding-top:12px;font-size:15px;color:var(--g)">Each level adds 1 to everything. Finishing the daily quest gives 3 points to place. Recaps and past papers add up to 50. Tap a subject for its own chart.</p>`);
   paint('t-list',M.titles.map(t=>{const on=M.me.title===t.id;return`<div class="ti"><div><b>${esc(t.name)}</b><p>${esc(t.org)}</p><p>${BUFFS[t.buff]||''}</p></div><div class="chips"><button data-act="equip" data-id="${esc(t.id)}" ${on?'class="go"':''}>${on?'Equipped':'Equip'}</button><button class="quiet" data-act="deltitle" data-id="${esc(t.id)}">Remove</button></div></div>`}).join('')||'<p style="padding:14px 0">No titles yet.</p>');
   const units=(M.mods.map(m=>`<optgroup label="${esc(m.name)}">${m.topics.map(t=>`<option value="${esc(m.id+'|'+t.id)}">${esc(t.n)}</option>`).join('')}<option value="${esc(m.id)}|">${m.topics.length?'All of '+esc(m.b):esc(m.name)}</option></optgroup>`).join(''));
-  for(const i of['s-unit','tm-unit'])paint(i,units||'<option value="">Add a module under Subjects first</option>');
+  for(const i of['s-unit','tm-unit'])if(i==='s-unit'||!$(i).innerHTML.includes('k:free')||cache.tmu!==units)paint(i,units||'<option value="">Add a module under Subjects first</option>');
   const T=of('timer').sort((a,b)=>a.at-b.at);
-  paint('tm',T.map(t=>`<div class="tm ${t.on?'on':''}"><b>${esc(unitName(t.mod,t.topic))}</b><span class="n" data-clock="${esc(t.id)}">${clock(ran(t))}</span><div class="chips"><button data-act="toggle" data-id="${esc(t.id)}">${t.on?'Pause':'Resume'}</button><button class="go" data-act="finish" data-id="${esc(t.id)}">Finish and log</button><button class="quiet" data-act="droptimer" data-id="${esc(t.id)}">Discard</button></div></div>`).join(''));
+  timerView();
   paint('seal',M.sealed.length?`<p><b style="color:var(--a)">${M.locked} XP is waiting.</b> Pass a recap for each unit to move your bar and spend the points. Four right answers out of seven opens the seal.</p>`+M.sealed.map(s=>`<div class="sl"><div><b>${esc(unitName(s.mod,s.topic))}</b><p>${s.xp} XP from ${mins(s.min)}</p></div><button class="go" data-act="recap" data-id="${esc(s.key)}">Take recap</button></div>`).join(''):'<p>Nothing sealed. XP from each session lands here until you pass a recap on that unit.</p>');
   shop();library();schedule();drills();elseForm();movedPanel();
 }
@@ -715,11 +727,11 @@ function shop(){
   const all=[...ITEMS.map(i=>[...i,'']),...of('reward').map(r=>[r.name,r.mins,r.cost,r.id])];
   paint('items',M.passes.filter(p=>!p.used||p.used+p.mins*6e4>Date.now()).map(p=>`<article class="${p.used?'run':''}"><h3>${esc(p.name)}</h3>${p.used?`<span class="n" data-left="${p.used+p.mins*6e4}"></span><p>Enjoy it. You earned it.</p>`:`<p>Yours, ready when you are</p><button data-act="use" data-id="${esc(p.id)}">Start now</button>`}</article>`).join('')+all.map(([n,m,c,id])=>`<article><h3>${esc(n)}</h3><span class="n">${c}</span><p>points, ${mins(m)}</p><button class="go" data-act="pass" data-n="${esc(n)}" data-m="${m}" data-c="${c}" ${M.pts>=c?'':'disabled'}>Buy</button>${id?`<button class="quiet" data-act="delreward" data-id="${esc(id)}">Remove</button>`:''}</article>`).join(''));
 }
-function ticks(){document.querySelectorAll('[data-clock]').forEach(e=>{const t=items.get(e.dataset.clock);if(t)e.textContent=clock(ran(t))});document.querySelectorAll('[data-left]').forEach(e=>{const l=+e.dataset.left-Date.now();if(l<=0){delete cache.items;shop()}else e.textContent=clock(l)})}
+function ticks(){document.querySelectorAll('[data-clock]').forEach(e=>{const t=items.get(e.dataset.clock);if(t)e.textContent=face(t)});document.querySelectorAll('[data-left]').forEach(e=>{const l=+e.dataset.left-Date.now();if(l<=0){delete cache.items;shop()}else e.textContent=clock(l)})}
 setInterval(ticks,1000);
 /* ---------- views ---------- */
 const VIEWS=['status-window','schedule','study','quiz','subjects','shop','journal'];
-function view(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'status-window';document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+function view(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'status-window';document.querySelectorAll('[data-v]').forEach(e=>e.hidden=e.dataset.v!==v);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(M)mini()}
 const go=v=>{if(location.hash!=='#'+v)location.hash=v;view()};
 addEventListener('hashchange',()=>{view();if(location.hash==='#schedule')centre();scrollTo(0,0)});view();
 /* ---------- extra actions ---------- */
@@ -728,9 +740,9 @@ function more(a,d){const{id,n}=d,now=Date.now();
   if(a==='plus'&&M.free>0){const p={...(items.get('alloc')?.pts||{})};p[id]=(p[id]||0)+1;act([['alloc',{kind:'alloc',pts:p}]],'Stat raised.')}
   if(a==='equip')act([['me',{...M.me,kind:'me',title:M.me.title===id?'':id}]],M.me.title===id?'Title taken off.':'Title equipped.');
   if(a==='deltitle')act([[id,null]],'Title removed.');
-  if(a==='toggle'){const t=raw(id);if(t.on){t.ms+=now-t.on;t.on=0;write(id,t)}else{pauseAll();t.on=now;write(id,t)}render()}
+  if(a==='toggle'){const t=raw(id);if(t.on){t.ms+=now-t.on;t.on=0;write(id,t)}else{wake();pauseAll();t.on=now;delete t.stop;write(id,t)}render()}
   if(a==='droptimer')act([[id,null]],'Timer discarded.');
-  if(a==='finish'){const t=raw(id);t.ms=ran(t);t.on=0;write(id,t);render();tab('session');$('s-unit').value=t.mod+'|'+(t.topic||'');const m=Math.max(1,Math.round(t.ms/6e4));$('s-hr').value=Math.floor(m/60)||'';$('s-min').value=m%60;fin=id;gain();$('gain').textContent+='. Say how you studied, then log it.';$('log').scrollIntoView({block:'start'})}
+  if(a==='finish'){const t=raw(id);t.ms=used(t);t.on=0;t.stop=1;write(id,t);render();tab('session');$('s-unit').value=t.mod+'|'+(t.topic||'');const m=Math.max(1,Math.round(t.ms/6e4));$('s-hr').value=Math.floor(m/60)||'';$('s-min').value=m%60;fin=id;gain();$('gain').textContent+='. Say how you studied, then log it.';$('log').scrollIntoView({block:'start'})}
   if(a==='recap'){const[mod,topic]=id.split('|');startRecap(mod,topic)}
   if(a==='look'){look=n;trying=null;render()}
   if(a==='untry'){trying=null;render()}
@@ -870,7 +882,7 @@ const startOf=t=>/^\d\d:/.test(t.t||'')?(+t.t.slice(0,2)<5?+t.t.slice(0,2)+24+t.
 function row(t,late){
   const on=ticked(t.id),i=esc(t.id),[m,u]=(t.u||'').split('|');
   if(t.k==='event')return`<div class="tk ev"><p>${esc(t.n)}<small>${esc(t.t||'')}</small></p>${edit?tools(t):''}</div>`;
-  return`<div class="tk ${on?'done':''} ${t.k==='exam'?'exam':''}"><button class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}" data-act="tick" data-id="${i}"></button><p>${esc(t.n)}<small>${late?nice(t.d)+', ':''}${esc(t.t||'Any time')}${t.of?'. Covered: '+esc(t.of):''}</small></p><em>+${t.x}</em>${edit&&!late?tools(t):!on&&t.k==='drill'&&!late?`<div class="chips"><button data-act="godrill">Open them</button></div>`:!on&&(late||m&&t.k!=='exam')?`<div class="chips">${late?`<button data-act="movetoday" data-id="${i}">Do it today</button>`:''}${m&&t.k!=='exam'&&!late?`<button data-act="timeit" data-id="${i}">Start timer</button>`:''}</div>`:''}</div>`}
+  return`<div class="tk ${on?'done':''} ${t.k==='exam'?'exam':''}"><button class="bx" role="checkbox" aria-checked="${on}" aria-label="${esc(t.n)}" data-act="tick" data-id="${i}"></button><p>${esc(t.n)}<small>${late?nice(t.d)+', ':''}${esc(t.t||'Any time')}${t.of?'. Covered: '+esc(t.of):''}</small></p><em>+${t.x}</em>${edit&&!late?tools(t):!on&&t.k==='drill'&&!late?`<div class="chips"><button data-act="godrill">Open them</button></div>`:!on&&(late||STUDY(t))?`<div class="chips">${late?`<button data-act="movetoday" data-id="${i}">Do it today</button>`:''}${STUDY(t)&&!late?`<button data-act="timeit" data-id="${i}">Countdown ${mins(taskLen(t))}</button><button data-act="timeup" data-id="${i}">Count up</button>`:''}</div>`:''}</div>`}
 const tools=t=>`<div class="chips"><input type="date" id="mv-${esc(t.id)}" data-move="${esc(t.id)}" value="${esc(t.d)}" aria-label="Move ${esc(t.n)} to another day"><button class="quiet" data-act="deltask" data-id="${esc(t.id)}">Remove</button></div>`;
 function schedule(){
   const P=plan(),now=day(),ds=[...new Set(P.tasks.map(t=>t.d))].sort();if(!ds.includes(now)&&(!ds.length||now>ds[0]&&now<ds.at(-1)))ds.push(now),ds.sort();
@@ -971,7 +983,6 @@ function planAct(a,id){
   if(a==='tick'){const k='tick-'+id,t=plan().tasks.find(t=>t.id===id);if(items.has(k))act([[k,null]],'Unticked.');else if(t)act([[k,{kind:'tick',n:t.n,xp:t.x,date:day(),at:Date.now()}]],t.k==='exam'?'Exam survived.':'Task done.')}
   if(a==='movetoday')act([setTask(id,t=>{t.d=day()})],'Moved to today.');
   if(a==='deltask')act([setTask(id,(t,p)=>{p.tasks=p.tasks.filter(x=>x.id!==id)})],'Task removed.');
-  if(a==='timeit'){const t=plan().tasks.find(t=>t.id===id),[mod,topic]=t.u.split('|'),k='t-'+mod+'-'+(topic||'all'),o=items.get(k);if(!o?.on){pauseAll();write(k,{kind:'timer',mod,topic:topic||'',ms:o?.ms||0,on:Date.now(),at:o?.at||Date.now()})}render();go('study')}
   if(a==='dbank')begin2('bank',bank().filter(x=>x.step<3&&x.due<=day()));
   if(a==='dquote')begin2('quote',quotes().filter(q=>q.due<=day()).sort(()=>Math.random()-.5));
   if(a==='dtext')begin2('quote',quotes().filter(q=>q.u===id).sort((x,y)=>x.due<y.due?-1:x.due>y.due?1:Math.random()-.5));
@@ -1087,6 +1098,49 @@ function elseAct(a){
   if(a==='hidemoved'){lastMove=null;movedPanel()}
   if(a==='goelse'){$('else').scrollIntoView({block:'start'});$('el-n').focus({preventScroll:true})}
   if(a==='refit'){const L=plan().tasks.filter(t=>t.d<day()&&!ticked(t.id)&&STUDY(t)),r=rework({day:day(),replace:L.map(t=>t.id),cover:'',entry:null});lastMove=r;act([['plan',r.P]],`${r.moves.length} moved${r.stuck.length?`, ${r.stuck.length} had no room`:''}.`)}
+}
+/* ---------- timer: count up, count down, pause, stop ---------- */
+const TNAME={yale:'Yale essay',research:'Research paper',course:'Coursework',python:'Python',rest:'Break',free:'Just a timer'};
+const tLabel=t=>t.label||(t.k?TNAME[t.k]||KIND[t.k]||'Timer':unitName(t.mod,t.topic)),used=t=>t.len?Math.min(ran(t),t.len):ran(t),face=t=>t.len?clock(Math.ceil(Math.max(0,t.len-ran(t))/1000)*1000):clock(ran(t));
+let audio=null;const wake=()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume?.()}catch{}};
+function ring(){if(ls.get(LK+'-mute')||!audio)return;try{const t0=audio.currentTime;[0,.22,.44,1,1.22,1.44].forEach((d,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=i%3===2?1175:880;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.12,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.18);o.connect(g).connect(audio.destination);o.start(t0+d);o.stop(t0+d+.2)})}catch{}}
+function startTimer(o){wake();pauseAll();write('t-'+uid(),{kind:'timer',mod:'',topic:'',ms:0,on:Date.now(),at:Date.now(),...o});render()}
+const timers=()=>of('timer').sort((a,b)=>(b.on?1:0)-(a.on?1:0)||b.at-a.at);
+function timerView(){
+  const T=timers();
+  paint('tm',T.map(t=>{const i=esc(t.id),end=t.len&&ran(t)>=t.len,st=t.stop||end;return`<div class="tm ${t.on?'on':''} ${end?'up':''}"><b>${esc(tLabel(t))}</b><span class="n" data-clock="${i}">${face(t)}</span>${t.len?`<div class="seg20" data-seg="${i}">${'<i></i>'.repeat(20)}</div>`:''}<p>${end?`Time's up. ${mins(t.len/6e4)} done.`:t.stop?'Stopped. Log it, or carry on.':t.on?t.len?`Counting down from ${mins(t.len/6e4)}`:'Counting up':'Paused'}</p><div class="chips">${st?`${t.k==='rest'||t.k==='free'?`<button class="go" data-act="tdone" data-id="${i}">Done</button>`:`<button class="go" data-act="tlog" data-id="${i}">${t.task?'Log and tick off':'Log it'}</button>`}${end?`<button data-act="tmore" data-id="${i}">5 more minutes</button>`:`<button data-act="toggle" data-id="${i}">Carry on</button>`}<button data-act="treset" data-id="${i}">Restart</button><button class="quiet" data-act="droptimer" data-id="${i}">Discard</button>`:`<button data-act="toggle" data-id="${i}">${t.on?'Pause':'Resume'}</button><button class="go" data-act="tstop" data-id="${i}">Stop</button>`}</div></div>`}).join(''));
+  const s=$('tm-unit').innerHTML;if(!s.includes('k:free'))$('tm-unit').insertAdjacentHTML('beforeend',`<optgroup label="Everything else">${Object.entries(TNAME).map(([k,n])=>`<option value="k:${k}">${n}</option>`).join('')}</optgroup>`);
+  mini();segs()}
+function mini(){const t=timers().find(t=>t.on||t.len&&ran(t)>=t.len),show=t&&document.querySelector('nav a[aria-current=page]')?.hash!=='#study';$('mini').hidden=!show;document.body.classList.toggle('hasmini',!!show);if(!show)return;const end=t.len&&ran(t)>=t.len,i=esc(t.id);
+  paint('mini',`<span>${esc(tLabel(t))}</span><b data-clock="${i}">${face(t)}</b>${end?`<button class="go" data-act="topen">Time's up</button>`:`<button data-act="toggle" data-id="${i}">Pause</button><button class="go" data-act="tstop" data-id="${i}">Stop</button>`}`)}
+function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const t=items.get(e.dataset.seg);if(t){const n=Math.ceil(Math.max(0,1-ran(t)/t.len)*20);[...e.children].forEach((c,i)=>c.className=i<n?'on':'')}})}
+function tickTimers(){
+  for(const t of of('timer'))if(t.on&&t.len&&ran(t)>=t.len){const v=raw(t.id),late=ran(t)-t.len>9e4;v.ms=v.len;v.on=0;v.stop=1;write(t.id,v);render();if(!late)ring();$('toast').firstChild.textContent=`Time's up: ${tLabel(t)}.`;$('undo').hidden=true;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},9000)}
+  segs()}
+setInterval(tickTimers,500);
+const downLen=()=>((+$('tl-h').value||0)*60+(+$('tl-m').value||0))*6e4;
+forms['f-timer']=()=>{const v=$('tm-unit').value,down=$('tm-down').checked,len=down?downLen():0;if(down&&!len)return $('tl-m').focus();const o=v.startsWith('k:')?{k:v.slice(2)}:{mod:v.split('|')[0],topic:v.split('|')[1]||''};if(!v)return go('subjects');startTimer({...o,...(len?{len}:{})});$('timers').scrollIntoView({block:'nearest'})};
+for(const i of['tm-up','tm-down'])$(i).addEventListener('change',()=>{$('tm-set').hidden=!$('tm-down').checked});
+document.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{$('tl-h').value='';$('tl-m').value=b.dataset.tl});
+$('tm-snd').checked=!ls.get(LK+'-mute');$('tm-snd').onchange=e=>{ls.set(LK+'-mute',!e.target.checked);if(e.target.checked){wake();ring()}};
+/* a past paper counts down its real exam time, anything else its slot */
+const taskLen=t=>{const m=t.n.match(/timed (\d+)h(\d\d)?/);return m?(+m[1]*60+(+m[2]||0)):lasts(t)};
+function timerAct(a,id){
+  const t=id&&items.get(id)?.kind==='timer'?raw(id):null;
+  if(a==='tstop'&&t){t.ms=used(t);t.on=0;t.stop=1;write(id,t);render();go('study');$('timers').scrollIntoView({block:'start'})}
+  if(a==='topen'){go('study');$('timers').scrollIntoView({block:'start'})}
+  if(a==='tdone'){write(id,null);render()}
+  if(a==='treset'&&t){wake();pauseAll();t.ms=0;t.on=Date.now();delete t.stop;write(id,t);render()}
+  if(a==='tmore'&&t){wake();pauseAll();t.len+=3e5;t.on=Date.now();delete t.stop;write(id,t);render()}
+  if(a==='timeit'||a==='timeup'){const k=plan().tasks.find(x=>x.id===id),[mod,topic]=(k.u||'').split('|');startTimer({...(mod?{mod,topic:topic||''}:{k:k.k}),label:k.n.slice(0,120),task:id,...(a==='timeit'?{len:taskLen(k)*6e4}:{})});go('study');$('timers').scrollIntoView({block:'start'})}
+  if(a==='tlog'&&t){
+    const min=clamp(Math.round(used(t)/6e4),1,600),T=t.task&&plan().tasks.find(x=>x.id===t.task);
+    if(T){const ch=[[id,null]];if(!ticked(T.id))ch.push(['tick-'+T.id,{kind:'tick',n:T.n,xp:T.x,date:day(),at:Date.now()}]);
+      if(t.mod){const how=howOf(T.n.replace(/Review, then.*|then (active )?recall.*/i,''));ch.push(['e'+uid(),{kind:'session',mod:t.mod,topic:t.topic||'',how,min,x:boost('session',how,t.mod),note:T.n.slice(0,300),date:day(),at:Date.now()}])}
+      act(ch,`${mins(min)} logged and ticked off.`)}
+    else if(t.mod)more('finish',{id});
+    else{write(id,null);clearElse();go('schedule');$('el-n').value=tLabel(t);$('el-h').value=Math.floor(min/60)||'';$('el-m').value=min%60;elK=1;elseForm();$('el-k').value='k:'+t.k;elseForm();$('else').scrollIntoView({block:'start'});$('el-n').focus({preventScroll:true})}
+  }
 }
 if(dv?.stage==='mark')dv.stage='stuck';
 render();gate();showDrill();centre();connect();
