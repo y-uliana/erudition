@@ -47,7 +47,7 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 #status{margin:26px clamp(16px,2.4vw,32px);align-self:center}
 .ln{display:grid;grid-template-columns:5.4em minmax(0,1fr) auto;gap:12px;align-items:center;border-top:1px solid #444;padding:9px 0}.ln b{overflow-wrap:anywhere}.ln button{min-height:44px}
 .m{height:20px;border:2px solid var(--w);padding:2px}.m i{display:block;height:100%;background:var(--w)}.m.v i{background:var(--a)}.m.ft i{background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 8px)}
-#f-sleep{grid-template-columns:minmax(0,1fr) auto;align-items:end;display:grid;gap:10px;margin-top:12px}
+#f-sleep{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:10px;margin-top:12px}#f-sleep p{grid-column:1/-1;margin:0;font-size:15px}#f-sleep p:empty{display:none}#f-sleep input{min-width:0;width:100%}.ln .sc{color:inherit;justify-self:end;padding-top:2px}@media(max-width:480px){#f-sleep{grid-template-columns:1fr 1fr}#f-sleep button{grid-column:1/-1}}
 #hex svg text{font:700 16px 'Atkinson Hyperlegible',sans-serif;fill:#fff;paint-order:stroke;stroke:#101012;stroke-width:6px}#hex svg text.v{font:700 22px var(--px);fill:var(--a)}#hex g[data-act]{cursor:pointer}#hex g[data-act]:hover text{fill:var(--a)}
 .st{display:grid;grid-template-columns:minmax(0,1fr) 2.2em 44px;gap:10px;align-items:center;border-top:1px solid #444}.st button:first-child{text-align:left;border:0;padding:8px 0;line-height:1.25}.st button:first-child small{display:block;font-weight:400;font-size:14px;color:var(--g)}.st .n{font-size:28px;text-align:right;color:var(--a)}.st button:last-child{padding:0}button:disabled{opacity:.4;cursor:default}
 .hd{display:flex;justify-content:space-between;gap:12px;align-items:start;flex-wrap:wrap}
@@ -81,7 +81,7 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
     <div id="plate"><h1 id="lv">Level 1</h1><div id="bar"><i></i><u></u></div><p id="xp">0 of 100 XP to level 2</p><p id="lockmsg" style="color:var(--a)"></p></div>
   </div>
   <div id="status" class="sys"><h2>Status</h2><div id="st-list"></div>
-    <form id="f-sleep"><label>Hours slept last night<input id="sl-h" type="number" min="0" max="16" step="0.5" required></label><button>Log sleep</button></form></div>
+    <form id="f-sleep"><label>Fell asleep<input id="sl-b" type="time" required></label><label>Woke up<input id="sl-w" type="time" required></label><button>Log sleep</button><p id="sl-p" role="status"></p></form></div>
 </section>
 <section class="band" data-v="status-window"><div class="in duo" id="hexwrap"><div class="sys" id="hex"></div><div class="sys" id="stats"></div></div></section>
 <section class="band" data-v="status-window" style="padding-top:0"><div class="in duo"><div class="sys" id="titles"><h2>Titles</h2><p>Earned by leading something in real life. Each one adds a buff while equipped, and holding more unlocks new clothes.</p><div id="t-list"></div>
@@ -312,6 +312,7 @@ dialog .n{font-size:64px}dialog svg{height:230px;margin:10px auto}dialog button{
     <p><span class="n">10 XP</span>for each quote or old mistake you get right, 10 more for a good point about a quote, and 20 for clearing a mistake for good</p>
     <p><span class="n">80 XP</span>for each skill rank, with evidence</p>
     <p><span class="n">60 XP</span>and 3 stat points for finishing the daily quest. Missing a day costs nothing</p>
+    <p><span class="n">MP</span>starts at up to 100%, set by last night's sleep. Every hour under 8 costs 15%, and hours outside 22:00 to 08:00 count for 70%. An hour of studying uses about 17%</p>
     <p><span class="n">1 point</span>to spend in the shop for every XP you unlock</p>
   </div>
 </div></section>
@@ -555,7 +556,7 @@ function model(){
   const ok=r=>r[0]==='E'||lv>=r[1]&&peak>=r[2]&&tested.length>=Math.min(r[3],Math.max(1,mods.length)),rank=RANKS.find(ok)[0];
   const today=ses.filter(s=>s.date===day()).reduce((a,s)=>a+s.min,0),slept=items.get('sleep-'+day())?.h,max=100+10*(lv-1),tired=slept===undefined?null:clamp(Math.round((8-slept)*20+Math.max(0,today-240)/6),0,100);
   const M={mods,skills,ev:ev.sort((a,b)=>b.at-a.at),ses,res,dives,xp,lv,min,peak,tested:tested.length,rk:ranks.length,me:items.get('me')||{},boss:items.get('boss'),rank,top,deep,done,passes,
-    titles:of('title').sort(at),pts:Math.max(0,xp-spent),locked,sealed:Object.values(sealed),free:days*3-Object.entries(alloc).reduce((a,[k,v])=>a+(items.has(k)?v:0),0),slept,tired,max,hp:Math.round(max*(1-(tired??0)/100)),mp:Math.round(max*(1-Math.min(1,today/360))),mins:today,today:quests(day(),ses,dives,res,conf)};
+    titles:of('title').sort(at),pts:Math.max(0,xp-spent),locked,sealed:Object.values(sealed),free:days*3-Object.entries(alloc).reduce((a,[k,v])=>a+(items.has(k)?v:0),0),slept,tired,max,hp:Math.round(max*(1-(tired??0)/100)),charge:chargeOf(items.get('sleep-'+day())),mp:Math.round(max*Math.max(0,chargeOf(items.get('sleep-'+day()))-today/360)),mins:today,today:quests(day(),ses,dives,res,conf)};
   const bought=new Set(buys.map(b=>b.item));
   M.own=new Set(WEAR.filter(([s,k,,p,,t])=>bought.has(s+':'+k)||t===1||typeof t==='function'&&t(M)).map(w=>w[0]+':'+w[1]));return M;
 }
@@ -661,7 +662,7 @@ const forms={
   const how=$('s-how').value,ch=[['e'+uid(),{kind:'session',mod,topic:topic||'',how,min:total(),x:boost('session',how,mod),note:$('s-note').value.trim(),date:day(),at:Date.now()}]];if(fin&&items.has(fin))ch.push([fin,null]);fin='';
   act(ch,'Session logged and sealed.');ls.set(LK+'-unit',mod+'|'+(topic||''));$('s-hr').value=$('s-min').value=$('s-note').value='';$('gain').textContent='Pass the recap for this unit to claim the XP.'},
  'f-timer'(){const[mod,topic]=$('tm-unit').value.split('|');if(!mod)return go('subjects');const id='t-'+mod+'-'+(topic||'all'),o=items.get(id);if(o?.on)return;pauseAll();write(id,{kind:'timer',mod,topic:topic||'',ms:o?.ms||0,on:Date.now(),at:o?.at||Date.now()});render()},
- 'f-sleep'(){act([['sleep-'+day(),{kind:'sleep',h:+$('sl-h').value,date:day(),at:Date.now()}]],'Sleep logged.');$('sl-h').value=''},
+ 'f-sleep'(){const s=typedNight();if(!s)return;const c=chargeOf(s),d=Math.round((c-BASE)*M.max);act([['sleep-'+day(),{kind:'sleep',...s,date:day(),at:Date.now()}]],`${hrs(s.h*60)} of sleep logged. MP ${d>0?'up':d<0?'down':'unchanged'}${d?' '+Math.abs(d):''}, so you start today on ${Math.round(c*100)}%.`)},
  'f-title'(){act([['l'+uid(),{kind:'title',name:$('t-n').value.trim(),org:$('t-org').value.trim(),buff:$('t-buff').value,at:Date.now()}]],'Title earned.');$('t-n').value=$('t-org').value=''},
  'f-reward'(){act([['w'+uid(),{kind:'reward',name:$('rw-n').value.trim(),mins:+$('rw-m').value,cost:Math.round(+$('rw-c').value),at:Date.now()}]],'Reward added.');for(const k of['rw-n','rw-m','rw-c'])$(k).value=''},
  'f-skill'(){const s=$('k-skill').value;if(!s)return $('n-skill').focus();if(M.skills.find(x=>x.id===s).rank>4){$('gain').textContent='That skill is already at rank 5.';return}act([['r'+uid(),{kind:'rank',skill:s,why:$('k-why').value.trim(),date:day(),at:Date.now()}]],'Skill ranked up.');$('k-why').value=''},
@@ -714,9 +715,10 @@ function panels(){
   <div class="ln"><span>Title</span><b>${st?esc(st.name):'None equipped'}</b><span></span></div>
   ${(()=>{const a=plan().tasks.filter(t=>t.d===day()&&t.k!=='event');return a.length?`<div class="ln"><span>Today</span><b>${a.filter(t=>items.has('tick-'+t.id)).length} of ${a.length} tasks</b><a href="#schedule" style="color:var(--a);padding:8px 0">Open</a></div>`:''})()}
   <div class="ln"><span>HP</span><div class="m"><i style="width:${M.hp/M.max*100}%"></i></div><b>${M.slept===undefined?'?':M.hp}/${M.max}</b></div>
-  <div class="ln"><span>MP</span><div class="m v"><i style="width:${M.mp/M.max*100}%"></i></div><b>${M.mp}/${M.max}</b></div>
+  <div class="ln"><span>MP</span><div class="m v"><i style="width:${M.mp/M.max*100}%"></i></div>${scoreBtn(M.mp+'/'+M.max,mpWhy())}</div>
   <div class="ln"><span>Fatigue</span><div class="m ft"><i style="width:${M.tired??0}%"></i></div><b>${M.tired===null?'?':M.tired+'%'}</b></div>
-  <p style="font-size:15px;color:var(--g);border-top:1px solid #444;padding-top:10px">${M.slept===undefined?'Log last night\'s sleep to read your HP and fatigue.':M.tired>=60?'You\'re running on empty. Rest will do more for you tonight than another session.':M.mp<=M.max*.2?'Your MP is nearly gone after '+mins(M.mins)+' today. That\'s a good place to stop.':`You slept ${M.slept} h and have revised ${mins(M.mins)} today.`} MP drains as you study and refills overnight.</p>`);
+  <p style="font-size:15px;color:var(--g);border-top:1px solid #444;padding-top:10px">${M.slept===undefined?'Log last night\'s sleep to read your HP and fatigue.':M.tired>=60?'You\'re running on empty. Rest will do more for you tonight than another session.':M.mins&&M.mp<=M.max*.2?'Your MP is nearly gone after '+mins(M.mins)+' today. That\'s a good place to stop.':`You slept ${hrs(M.slept*60)} and have revised ${mins(M.mins)} today.`} Sleep sets your MP for the day and studying uses it up. Tap the MP number to see why it's there.</p>`);
+  sleepForm();
   const max=Math.max(40,...M.mods.map(m=>m.stat)),m=M.mods.find(x=>x.id===sel);
   paint('hex',M.mods.length<3?'<h2>Academic ability</h2><p>Add at least three modules to draw your chart.</p>':m?`<div class="hd"><div><h2 style="margin:0">${esc(m.b)}</h2><p>${esc(m.a)}</p></div><button data-act="subj" data-id="">All subjects</button></div>`+radar([['Coverage',m.cov],['Recall',m.recall],['Exam marks',m.last],['Confidence',m.conf,'Unrated'],['Stamina',Math.min(100,m.min/12)],['Consistency',m.steady]].map(([b,v,o])=>({b,v:Math.round(v??0),t:v===null||v===undefined?o||'Untested':Math.round(v)})),100):'<h2>Academic ability</h2>'+radar(M.mods.map(m=>({id:m.id,a:m.a,b:m.b,v:m.stat})),max));
   paint('stats',m?`<h2>How it's worked out</h2><div class="ln"><span>Stat</span><b>${m.stat}</b><span></span></div><p>10 to start, ${M.lv-1} from your level, ${m.pts} from quest points and ${Math.round(m.proof/2)} from recaps and past papers.</p><h3>Next move</h3><p>${esc(advice(m))}</p><h3>The six points</h3><p>Coverage is how far your topics have moved. Recall averages your last three recaps. Exam marks is your latest paper. Stamina fills at 20 hours, and consistency at six study days in two weeks.</p>`
@@ -1265,6 +1267,20 @@ function editAct(a,id){
   if(a==='eback')slide(-15);if(a==='elater')slide(15);
   if(a==='eundo'&&edUndo.length){const P=edUndo.pop();write('plan',P);render();$('ed-undo').disabled=!edUndo.length;$('ed-msg').textContent='Undone'}
 }
+/* ---------- sleep charges MP: how long, and at what time ---------- */
+const BASE=.8,DAYRATE=.7;
+/* minutes of a sleep that fall between 22:00 and 08:00 */
+const nightMin=(b,w)=>{const m=t=>{const[h,n]=t.split(':').map(Number);return h*60+n},a=m(b);let n=0;for(let i=0,L=(m(w)-a+1440)%1440;i<L;i++){const x=(a+i)%1440;if(x>=1320||x<480)n++}return n};
+const worth=s=>s.b?(nightMin(s.b,s.w)+(s.h*60-nightMin(s.b,s.w))*DAYRATE)/60:s.h;
+/* 8 night hours fill it; each hour less takes 15%; never below 25%. Not logged counts as an ordinary night */
+const chargeOf=s=>!s?BASE:Math.round(clamp(1-Math.max(0,8-worth(s))*.15,.25,1)*100)/100;
+function typedNight(){const b=$('sl-b').value,w=$('sl-w').value;if(!b||!w)return null;const[x,y]=[b,w].map(t=>+t.slice(0,2)*60+ +t.slice(3)),L=(y-x+1440)%1440;return L&&L<=960?{b,w,h:Math.round(L/6)/10}:null}
+const howSlept=s=>{const n=nightMin(s.b,s.w),t=Math.round(s.h*60);return n>=t-5?'all of it at night':n<5?'none of it at night':`${hrs(n)} of it at night`};
+function mpWhy(){const s=items.get('sleep-'+day()),c=Math.round(M.charge*100),d=c-BASE*100,used=M.mins?` Studying ${mins(M.mins)} has used ${Math.min(c,Math.round(M.mins/3.6))}% since.`:'';
+  return(!s?'No sleep logged yet, so you start on 80%, an ordinary night.':!s.b?`You slept ${hrs(s.h*60)}, so you start on ${c}%. Add the times you slept to count when it was too.`:`You slept ${s.b} to ${s.w}: ${hrs(s.h*60)}, ${howSlept(s)}. That starts you on ${c}%, ${d>0?`${d}% more than`:d<0?`${-d}% less than`:'the same as'} an ordinary night. Hours outside 22:00 to 08:00 count for 70%.`)+used}
+function sleepForm(){const s=items.get('sleep-'+day()),f=$('f-sleep'),k=s?.b?s.b+s.w:'';if(f.dataset.k!==k){f.dataset.k=k;if(k){$('sl-b').value=s.b;$('sl-w').value=s.w}}f.querySelector('button').textContent=s?s.b?'Update':'Add times':'Log sleep';sleepHint()}
+function sleepHint(){const b=$('sl-b').value,w=$('sl-w').value,s=typedNight(),had=items.get('sleep-'+day());$('sl-p').textContent=!b||!w?had&&!had.b?`${hrs(had.h*60)} logged. Add the times to get your real MP.`:'':!s?'Check those times: that comes to '+(b===w?'no sleep.':'more than 16 hours.'):had?.b===b&&had?.w===w?'':`${hrs(s.h*60)}, ${howSlept(s)}: MP starts at ${Math.round(chargeOf(s)*100)}%.`}
+for(const i of['sl-b','sl-w'])$(i).addEventListener('input',sleepHint);
 if(dv?.stage==='mark')dv.stage='stuck';
 render();gate();showDrill();centre();connect();
 }
