@@ -332,6 +332,17 @@ dialog .n{font-size:64px}dialog svg{height:230px;margin:10px auto}dialog button{
 .sc{border:0;border-bottom:2px dotted currentColor;background:none;min-height:0;min-width:0;padding:10px 2px 2px;margin:0;font-weight:700;white-space:nowrap;position:relative}.sc::after{content:"";position:absolute;inset:-6px -10px}.tk .sc{color:var(--a)}
 #why{position:fixed;z-index:30;width:min(300px,calc(100vw - 24px));background:var(--k);color:var(--w);border:2px solid var(--a);box-shadow:0 0 24px #e6ff0044;padding:14px 16px;font-size:15px;line-height:1.45;outline:0}#why b{font:700 26px/1 var(--px);color:var(--a)}#why p{margin:8px 0 0}
 </style>
+<style>#wr{background:var(--k);color:var(--w);border:2px solid var(--a);outline:0;box-shadow:0 0 44px #e6ff0055;text-align:left;width:min(440px,94vw);padding:18px 22px 20px;overflow:hidden}
+#wr[open]{display:flex;flex-direction:column;height:min(620px,92vh)}#wr>div{display:flex;flex-direction:column;min-height:0;flex:1}
+#wr .wpips{display:grid;grid-auto-flow:column;gap:5px;margin-bottom:20px}#wr .wpips i{height:6px;background:#444}#wr .wpips i.on{background:var(--a)}
+#wr .bd{flex:1;overflow:auto;min-height:0;outline:0}#wr h2{font-size:26px;line-height:1.15;margin:0 0 12px}#wr .bd p{margin:0 0 12px}#wr .n{font-size:88px;line-height:1;color:var(--a);margin:0 0 12px!important}#wr svg{height:170px;margin:0 auto 14px;display:block}#wr .g{color:var(--g);font-size:15px}
+#wr .bar20{display:grid;grid-template-columns:repeat(20,1fr);gap:3px;margin:0 0 16px}#wr .bar20 i{height:16px;background:#333}#wr .bar20 i.on{background:var(--a)}
+#wr ul{list-style:none;margin:0 0 16px;padding:0}#wr li{border-top:1px solid #444;padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px}#wr li small{color:var(--g);font-size:14px;grid-column:1/-1}#wr li b{font-weight:700}#wr li em{font-style:normal;font-weight:700;color:var(--a);white-space:nowrap}
+#wr h3{font-size:16px;margin:14px 0 8px}#wr .tri{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}#wr .tri b{display:block;font:700 22px/1.1 var(--px);white-space:nowrap;color:var(--a)}#wr .tri span{font-size:14px;color:var(--g)}
+#wr label.wk{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;border-top:1px solid #444;padding:12px 0;margin:0;font-weight:400}#wr .wk input{width:22px;height:22px;min-height:0;margin:1px 0 0;accent-color:var(--a)}
+#wr .ft{display:flex;gap:10px;align-items:center;padding-top:14px;border-top:2px solid var(--w)}#wr .ft button{width:auto;margin:0;background:none;color:var(--w)}#wr .ft button.go{background:var(--a);color:var(--k);margin-left:auto}#wr .bd button{width:auto;margin:4px 0 0;background:none;color:var(--w)}#wr summary{cursor:pointer;margin:0 0 8px}
+</style>
+<dialog id="wr" aria-label="Your day, wrapped"><div id="wr-b"></div></dialog>
 <dialog id="od" aria-labelledby="od-h"><div id="od-b"></div></dialog>
 <div id="why" role="dialog" aria-label="Why this score" tabindex="-1" hidden></div>
 <div id="toast" hidden><span></span><button class="quiet" id="undo">Undo</button></div>
@@ -534,7 +545,7 @@ function model(){
   for(const r of ranks)ev.push({...r,xp:80});
   for(const k of ['tick','drill'])for(const t of of(k))ev.push({...t,xp:t.xp||0});
   for(const t of of('over'))if(items.has('tick-'+t.task))ev.push({...t,xp:t.xp||0});
-  {const by={};for(const t of plan().tasks)if(t.k!=='event')(by[t.d]=by[t.d]||[]).push(t);for(const[d,a]of Object.entries(by))if(a.length>1&&a.every(t=>items.has('tick-'+t.id)))ev.push({kind:'quest',plan:1,id:'cleared'+d,date:d,at:Math.max(...a.map(t=>items.get('tick-'+t.id).at))+1,xp:40})}
+  {const by={};for(const t of plan().tasks)if(t.k!=='event')(by[t.d]=by[t.d]||[]).push(t);for(const[d,a]of Object.entries(by))if(a.length>1&&!items.get('wrap-'+d)?.left&&a.every(t=>items.has('tick-'+t.id)))ev.push({kind:'quest',plan:1,id:'cleared'+d,date:d,at:Math.max(...a.map(t=>items.get('tick-'+t.id).at))+1,xp:40})}
   for(const d of dives)ev.push({...d,xp:Math.round(d.score*.3*x(d))});
   for(const r of res){const p=r.got/r.of*100,b=best[r.mod];ev.push({...r,p,up:b!==undefined&&p>b?p-b:0,xp:Math.round((p*3+(b!==undefined&&p>b?(p-b)*5:0))*x(r))});best[r.mod]=Math.max(b??0,p)}
   let days=0;for(const d of new Set([...ses,...dives,...res].map(x=>x.date)))if(quests(d,ses,dives,res,conf).every(q=>q[1]>=q[2])){days++;ev.push({kind:'quest',id:'quest'+d,date:d,at:Math.max(...[...ses,...dives,...res,...conf].filter(x=>x.date===d).map(x=>x.at))+1,xp:60})}
@@ -691,7 +702,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(a==='rank'){toLog('skill','k-why');$('k-skill').value=id}
   if(a==='toresult'){toLog('result','r-name');setOf()}
   if(a==='slot'){slot=n;trying=null;render()}
-  more(a,b.dataset);sourceAct(a,id);planAct(a,id);elseAct(a);timerAct(a,id);overAct(a,id);editAct(a,id);if(a==='why')showWhy(b);
+  more(a,b.dataset);sourceAct(a,id);planAct(a,id);elseAct(a);timerAct(a,id);overAct(a,id);editAct(a,id);if(a==='wrap')openWrap();if(a==='why')showWhy(b);
   if(a==='wear'){const s=b.dataset.s;if(M.own.has(s+':'+n)){trying=null;act([['me',{...M.me,kind:'me',[s]:n}]],'Look changed.')}else{trying=[s,n];render();if(innerWidth<761)$('w-side').scrollIntoView({block:'start'})}}
   if(a==='conf')act([[`c-${t}-${day()}`,{kind:'conf',mod:id,topic:t,v:+n,date:day(),at:Date.now()}]],'Confidence logged.');
   if(a==='skip'){$('g-ans').value='';answer()}
@@ -910,7 +921,7 @@ function schedule(){
   const can=d=>P.tasks.filter(t=>t.d===d&&t.k!=='event'),pc=a=>a.length?a.filter(t=>ticked(t.id)).length/a.length*100:0;
   paint('strip',ds.map(d=>{const a=can(d),x=asDate(d);return`<button data-act="day" data-id="${d}" aria-pressed="${d===sd}" class="${a.some(t=>t.k==='exam')?'ex':''} ${d===now?'now':''}"><small>${x.toLocaleDateString('en-GB',{weekday:'short'})}</small><b>${x.getDate()}</b><small>${a.some(t=>t.k==='exam')?'Exam':x.toLocaleDateString('en-GB',{month:'short'})}</small><i><u style="width:${pc(a)}%"></u></i></button>`}).join(''));
   const T=P.tasks.filter(t=>t.d===sd).sort((a,b)=>startOf(a)<startOf(b)?-1:1),c=can(sd),done=c.filter(t=>ticked(t.id)).length;
-  paint('dayview',`<div class="hd"><h2>${long(sd)}</h2><div class="chips"><button data-act="goelse">Did something else</button></div></div><p style="margin-bottom:14px">${c.length?done===c.length?'Day cleared. 40 bonus XP earned.':`${done} of ${c.length} done. Clear them all for 40 bonus XP.`:P.tasks.length?'Nothing planned.':mode==='wait'?'Loading your schedule from your account.':mode==='local'&&window.claude?'Your schedule is saved in your Claude account, but this page could not reach it. Reload the page to try again.':'No schedule here yet. Use Edit to add your first task.'}</p>${T.map(t=>row(t)).join('')}`);
+  paint('dayview',`<div class="hd"><h2>${long(sd)}</h2><div class="chips"><button data-act="goelse">Did something else</button>${wrapOf(sd)?`<button class="go" data-act="wrap">See the day's wrap</button>`:sd===now&&c.length?`<button class="go" data-act="wrap">Done for the day</button>`:''}</div></div><p style="margin-bottom:14px">${wrapOf(sd)?`Wrapped up${dayScore(sd).pc===null?'':` with ${dayScore(sd).pc}% of the study plan done`}.${wrapOf(sd).moves.length?' The rest has moved to other days.':''}`:c.length?done===c.length?'Day cleared. 40 bonus XP earned.':`${done} of ${c.length} done. Clear them all for 40 bonus XP.`:P.tasks.length?'Nothing planned.':mode==='wait'?'Loading your schedule from your account.':mode==='local'&&window.claude?'Your schedule is saved in your Claude account, but this page could not reach it. Reload the page to try again.':'No schedule here yet. Use Edit to add your first task.'}</p>${T.map(t=>row(t)).join('')}`);
   $('dayview').hidden=edit;$('editview').hidden=!edit;document.querySelectorAll('#smode button').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.act==='editday')===edit));if(edit)drawEdit();
   const L=P.tasks.filter(t=>t.d<now&&!ticked(t.id)&&!['event','rest','exam','drill','travel'].includes(t.k));$('late').hidden=!L.length;
   paint('late',L.length?`<h2>Left from earlier</h2><p>${L.length} task${L.length>1?'s':''}. Tick it if you did it, move it if you still need it, and let the rest go.</p><p style="margin:12px 0"><button class="go" data-act="refit">Fit them back in for me</button></p>${L.slice(-8).reverse().map(t=>row(t,1)).join('')}`:'');
@@ -1038,7 +1049,7 @@ function gapFor(P,t,from,to,cut,block){
   }}
 /* give every displaced task a new home, most important first: a free gap, or a slot held by something that can wait */
 function settle(P,queue,block,lim){
-  const stuck=[],from=day(),bound=t=>lim.get(t.id),yields=(x,t)=>pri(P,x)<pri(P,t)||pri(P,x)===9&&pri(P,t)===9&&bound(x)[0]>dn(bound(t)[0],2);
+  const stuck=[],from=P.from||day(),bound=t=>lim.get(t.id),yields=(x,t)=>pri(P,x)<pri(P,t)||pri(P,x)===9&&pri(P,t)===9&&bound(x)[0]>dn(bound(t)[0],2);
   queue.forEach(t=>{t.d='9999-12-31'});
   while(queue.length){
     queue.sort((a,b)=>pri(P,b)-pri(P,a)||(bound(a)[0]<bound(b)[0]?-1:bound(a)[0]>bound(b)[0]?1:0));
@@ -1050,10 +1061,10 @@ function settle(P,queue,block,lim){
   }
   return stuck}
 /* essays and courses have steps, so keep the steps in order across the slots they hold */
-function reorder(P,k,rank){const T=P.tasks.filter(t=>t.k===k&&!wasTicked(t.id)&&!t.did&&!t.stuck&&t.d>=day()&&span(t)).sort((a,b)=>rank.get(a.id)-rank.get(b.id)),S=T.map(t=>({d:t.d,t:t.t,s:span(t)[0],l:lasts(t)})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);if(T.every((t,i)=>S[i].l>=lasts(t)*.6))T.forEach((t,i)=>{t.d=S[i].d;t.t=S[i].t})}
+function reorder(P,k,rank){const T=P.tasks.filter(t=>t.k===k&&!wasTicked(t.id)&&!t.did&&!t.stuck&&t.d>=(P.from||day())&&span(t)).sort((a,b)=>rank.get(a.id)-rank.get(b.id)),S=T.map(t=>({d:t.d,t:t.t,s:span(t)[0],l:lasts(t)})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.s-b.s);if(T.every((t,i)=>S[i].l>=lasts(t)*.6))T.forEach((t,i)=>{t.d=S[i].d;t.t=S[i].t})}
 /* job: {day, replace:[ids], cover:id, entry:{n,k,u,min,t}} */
 function rework(job){
-  const P=structuredClone(plan()),was=new Map(P.tasks.map(t=>[t.id,{d:t.d,t:t.t}])),block=[],pos=t=>t.d+String(span(t)?.[0]??0).padStart(4,'0');P.kind='plan';P.exams=P.exams||[];
+  const P=structuredClone(plan()),was=new Map(P.tasks.map(t=>[t.id,{d:t.d,t:t.t}])),block=[],pos=t=>t.d+String(span(t)?.[0]??0).padStart(4,'0');P.kind='plan';P.exams=P.exams||[];if(job.from)P.from=job.from;
   P.tasks.sort((a,b)=>pos(a)<pos(b)?-1:pos(a)>pos(b)?1:0);
   const cov=P.tasks.find(t=>t.id===job.cover),D=P.tasks.filter(t=>job.replace.includes(t.id)&&t.id!==job.cover);let id='';
   if(job.entry){
@@ -1065,8 +1076,8 @@ function rework(job){
   const rank=new Map(P.tasks.map((t,i)=>[t.id,i]));
   const lim=new Map(P.tasks.filter(STUDY).map(t=>{const to=deadline(P,t);return[t.id,[to,cutoff(P,t,to)]]}));if(cov)P.tasks=P.tasks.filter(t=>t!==cov);
   const lost=settle(P,[...D],block,lim);for(const t of lost){t.stuck=1;t.d=was.get(t.id).d;t.t=t.taken?'Any time':was.get(t.id).t}
-  for(const k of SEQ)reorder(P,k,rank);P.tasks.forEach(t=>{delete t.stuck;delete t.taken});const stuck=lost.map(t=>t.n);
-  const moves=P.tasks.filter(t=>was.has(t.id)&&(was.get(t.id).d!==t.d||was.get(t.id).t!==t.t)).map(t=>({n:t.n,from:was.get(t.id),to:{d:t.d,t:t.t}})).sort((a,b)=>a.to.d<b.to.d?-1:a.to.d>b.to.d?1:mm(a.to.t.slice(0,5))-mm(b.to.t.slice(0,5)));
+  for(const k of SEQ)reorder(P,k,rank);delete P.from;P.tasks.forEach(t=>{delete t.stuck;delete t.taken});const stuck=lost.map(t=>t.n);
+  const moves=P.tasks.filter(t=>was.has(t.id)&&(was.get(t.id).d!==t.d||was.get(t.id).t!==t.t)).map(t=>({id:t.id,n:t.n,from:was.get(t.id),to:{d:t.d,t:t.t}})).sort((a,b)=>a.to.d<b.to.d?-1:a.to.d>b.to.d?1:mm(a.to.t.slice(0,5))-mm(b.to.t.slice(0,5)));
   return{P,moves,stuck,id,entry:P.tasks.find(t=>t.id===id),cov};
 }
 const mv=m=>`<div class="mv"><b>${esc(m.n)}</b><span>${nice(m.from.d)}, ${esc(m.from.t)} <i>to</i> ${m.to.d===day()?'today':nice(m.to.d)}, ${esc(m.to.t)}</span></div>`;
@@ -1080,7 +1091,7 @@ function guess(s){
   const w=roots(s);let best='',top=0;for(const m of M.mods){const mw=roots(m.name);for(const t of[...m.topics,{id:'',n:''}]){const tw=roots(t.n+' '+(t.d||'')),p=w.reduce((a,x)=>a+(tw.includes(x)?2:0)+(mw.includes(x)?1:0),0)+(t.id?0:.1);if(p>top&&p>=1){top=p;best=m.id+'|'+t.id}}}
   if(best)return best;return/walk|gym|exercise|run\b|swim|sleep|nap\b|rest/i.test(s)?'k:rest':'k:other'}
 const kindOf=v=>{if(v.startsWith('k:'))return{k:v.slice(2),u:''};const n=items.get(v.split('|')[0])?.name||'';return{k:/Stuart/.test(n)?'stuart':/Russia/.test(n)?'russia':/^Geog/.test(n)?'geog':/^Eng/.test(n)?'eng':'other',u:v}};
-const howOf=s=>/past paper|timed|mock/i.test(s)?'paper':/recall|quiz|recap|from memory|essay plan|blurt|test/i.test(s)?'recall':'review';
+const howOf=s=>/past paper|\bpaper \d|timed|mock/i.test(s)?'paper':/recall|quiz|recap|from memory|essay plan|blurt|test/i.test(s)?'recall':'review';
 function elJob(){
   const n=$('el-n').value.trim(),min=elMin(),{k,u}=kindOf($('el-k').value||'k:other'),d=elDay();if(!n||!min)return null;
   const e=new Date(),end=(e.getHours()<5?e.getHours()+24:e.getHours())*60+e.getMinutes();
@@ -1284,6 +1295,49 @@ function mpWhy(){const s=items.get('sleep-'+day()),c=Math.round(M.charge*100),d=
 function sleepForm(){const s=items.get('sleep-'+day()),f=$('f-sleep'),k=s?.b?s.b+s.w:'';if(f.dataset.k!==k){f.dataset.k=k;if(k){$('sl-b').value=s.b;$('sl-w').value=s.w}}f.querySelector('button').textContent=s?s.b?'Update':'Add times':'Log sleep';sleepHint()}
 function sleepHint(){const b=$('sl-b').value,w=$('sl-w').value,s=typedNight(),had=items.get('sleep-'+day());$('sl-p').textContent=!b||!w?had&&!had.b?`${hrs(had.h*60)} logged. Add the times to get your real MP.`:'':!s?'Check those times: that comes to '+(b===w?'no sleep.':'more than 16 hours.'):had?.b===b&&had?.w===w?'':`${hrs(s.h*60)}, ${howSlept(s)}: MP starts at ${Math.round(chargeOf(s)*100)}%.`}
 for(const i of['sl-b','sl-w'])$(i).addEventListener('input',sleepHint);
+/* ---------- done for the day: wrap up, and give what's left a new home from tomorrow ---------- */
+let wr=null;
+const wrapOf=d=>items.get('wrap-'+d),isWork=t=>STUDY(t)||t.k==='drill'||t.k==='exam',
+  taskMin=t=>items.get('over-'+t.id)?.plan||(/^(\d+) min/.test(t.t)?+RegExp.$1:lasts(t));
+/* the day's study plan: as it stood when it was wrapped, or as it stands now */
+const dayPlan=d=>wrapOf(d)?.plan||plan().tasks.filter(t=>t.d===d&&isWork(t)).map(t=>({id:t.id,n:t.n,min:taskMin(t)}));
+function dayScore(d){const P=dayPlan(d),D=P.filter(t=>ticked(t.id)),s=a=>a.reduce((x,t)=>x+t.min,0),all=s(P),did=s(D);return{all,did,n:P.length,done:D.length,pc:all?D.length===P.length?100:Math.min(99,Math.round(did/all*100)):null}}
+function openWrap(){
+  const d=sd&&wrapOf(sd)?sd:day();wr={d,i:0};
+  if(!wrapOf(d)){wr.left=plan().tasks.filter(t=>t.d===d&&isWork(t)&&!ticked(t.id)).sort((a,b)=>startOf(a)<startOf(b)?-1:1);if(wr.left.length)wr.i=-1;else wrapUp([])}
+  wrapView();if(!$('wr').open)$('wr').showModal();$('wr').querySelector('.bd').focus()}
+function wrapUp(ids){
+  const d=wr.d,next=dn(d,1),P0=dayPlan(d),ch=plan().tasks.filter(t=>ids.includes(t.id)).map((t,i)=>['tick-'+t.id,{kind:'tick',n:t.n,xp:t.x,date:d,at:Date.now()+i}]);
+  pauseAll();const L=plan().tasks.filter(t=>t.d===d&&STUDY(t)&&!ticked(t.id)&&!ids.includes(t.id));let r={moves:[],stuck:[]};
+  if(L.length){r=rework({day:d,replace:L.map(t=>t.id),cover:'',entry:null,from:next});ch.push(['plan',r.P])}
+  const mine=new Set(L.map(t=>t.id));
+  ch.push(['wrap-'+d,{kind:'wrap',date:d,plan:P0,left:P0.filter(t=>!ticked(t.id)&&!ids.includes(t.id)).length,moves:r.moves.map(m=>({...m,mine:mine.has(m.id)})),stuck:r.stuck,at:Date.now()}]);
+  act(ch,'Day wrapped up.');undoSet=null;$('toast').hidden=true}
+/* put everything back where it was, unless it has been moved again since */
+function unwrap(){const w=wrapOf(wr.d),P=structuredClone(plan());for(const m of w.moves){const t=P.tasks.find(t=>t.id===m.id);if(t&&t.d===m.to.d&&t.t===m.to.t){t.d=m.from.d;t.t=m.from.t}}
+  $('wr').close();act([['plan',P],['wrap-'+w.date,null]],'Day reopened. Your schedule is back as it was.');undoSet=null;$('undo').hidden=true}
+const li=(a,b,c)=>`<li><b>${esc(a)}</b>${b?`<em>${esc(b)}</em>`:''}${c?`<small>${esc(c)}</small>`:''}</li>`,ul=a=>a.length?`<ul>${a.join('')}</ul>`:'';
+function wrapCards(){
+  const d=wr.d,w=wrapOf(d),S=dayScore(d),next=dn(d,1),live=d===day(),T=plan().tasks.filter(t=>t.d===next).sort((a,b)=>startOf(a)<startOf(b)?-1:1);
+  const E=M.ev.filter(e=>e.date===d&&!e.cost),xp=E.reduce((a,e)=>a+e.xp,0),shut=E.reduce((a,e)=>a+(e.shut||0),0),mn=of('session').filter(s=>s.date===d).reduce((a,s)=>a+s.min,0);
+  const did=E.filter(e=>['tick','dive','result','drill','rank','quest'].includes(e.kind)).sort((a,b)=>a.at-b.at).map(e=>{const id=String(e.id).slice(5),o=e.kind==='tick'&&items.get('over-'+id);return li(e.kind==='tick'?e.n:line(e),'+'+(e.kind==='tick'?tickNet(id):e.xp),o?hrs(o.by)+' over'+(o.xp?`, ${-o.xp} lost`:', for a fair reason'):'')});
+  const spare=of('timer').filter(t=>used(t)>=6e4&&t.k!=='rest'&&t.k!=='free');
+  const one=`${hero(M.me)}${S.pc===null?`<h2>${long(d)}</h2><p>No study was planned today, so there's nothing to measure.</p>`:`<p class="n">${S.pc}%</p><div class="bar20" aria-hidden="true">${[...Array(20)].map((_,i)=>`<i class="${i<Math.round(S.pc/5)||!i&&S.pc?'on':''}"></i>`).join('')}</div><h2>of ${live?"today's":"the day's"} study plan done</h2><p>${S.done} of ${S.n} tasks: ${hrs(S.did)} of the ${hrs(S.all)} planned.</p><p class="g">${long(d)}</p>`}`;
+  const two=`<h2>What you did</h2><div class="tri"><div><b>${mn<60?mn+"m":Math.floor(mn/60)+"h"+(mn%60?" "+mn%60+"m":"")}</b><span>timed study</span></div><div><b>+${xp}</b><span>XP and points</span></div><div><b>${shut}</b><span>XP sealed</span></div></div>${ul(did)||'<p>Nothing was ticked off today. Tomorrow is a fresh page.</p>'}${spare.length?`<p>You have ${spare.length===1?'a timer':spare.length+' timers'} with time you haven't logged. ${spare.length===1?'It\'s':'They\'re'} paused and waiting in Study.</p>`:''}`;
+  const a=w.moves.filter(m=>m.mine&&m.to.d===next),b=w.moves.filter(m=>m.mine&&m.to.d!==next),c=w.moves.filter(m=>!m.mine),was=m=>li(m.n,m.to.t),to=m=>li(m.n,m.to.t,long(m.to.d));
+  const three=`<h2>${w.moves.length||w.stuck.length?'Where the rest went':'Nothing left to move'}</h2>${w.moves.length||w.stuck.length?'':'<p>You finished everything, so tomorrow stays as planned.</p>'}${a.length?`<h3>Moved to tomorrow</h3>${ul(a.map(was))}`:w.moves.length?'<p>Tomorrow had no free space, so these went to the next days that do.</p>':''}${b.length?`<h3>Moved to later</h3>${ul(b.map(to))}`:''}${w.stuck.length?`<h3>No room before the deadline</h3>${ul(w.stuck.map(n=>li(n,'','Still on your list under Left from earlier. Shorten it, or drop something else.')))}`:''}${c.length?`<details><summary>${c.length} other${c.length>1?'s':''} shifted to make room</summary>${ul(c.map(to))}</details>`:''}${live&&w.moves.length?'<p class="g">Changed your mind? This puts every task back.</p><button data-wr="undo">Reopen my day</button>':''}`;
+  const ev=T.filter(t=>['event','travel','exam'].includes(t.k)),st=T.filter(t=>isWork(t)&&t.k!=='exam'&&!ticked(t.id)),f=st.find(t=>span(t)),bed=plan().tasks.find(t=>t.d===next&&/^Lights out/.test(t.n)),x=new Date(),nowM=(x.getHours()<5?x.getHours()+24:x.getHours())*60+x.getMinutes(),e0=ev.find(t=>/^(From )?\d\d:/.test(t.t));
+  const four=`<h2>Tomorrow, ${long(next)}</h2>${ev.length?`<h3>${ev.length===1?'Don\'t forget':'Don\'t forget these'}</h3>${ul(ev.map(t=>li(t.n,t.t,live&&t===e0?`Starts in ${hrs(1440+span(t)[0]-nowM)}`:'')))}`:'<p>No events in your schedule tomorrow.</p>'}${st.length?`<h3>Study</h3><p>${st.length} task${st.length>1?'s':''}, ${hrs(st.reduce((s,t)=>s+taskMin(t),0))} in all.${f?` First up at ${f.t.slice(0,5)}: ${esc(f.n)}.`:''}</p>`:'<p>No study planned.</p>'}${live?'<p>That\'s today finished. Get some rest.</p>':''}`;
+  return[one,two,three,four]}
+function wrapView(){
+  if(wr.i<0){$('wr-b').innerHTML=`<div class="bd" tabindex="-1"><h2 id="wr-h">Did you finish any of these?</h2><p>Tick anything you did but haven't marked. The rest will be given new times from tomorrow.</p>${wr.left.map(t=>`<label class="wk"><input type="checkbox" value="${esc(t.id)}"><span>${esc(t.n)}<br><small class="g">${esc(t.t)}</small></span></label>`).join('')}</div><div class="ft"><button data-wr="close">Not yet</button><button class="go" data-wr="wrap">Wrap up my day</button></div>`;return}
+  const C=wrapCards(),n=C.length;$('wr-b').innerHTML=`<div class="wpips" aria-hidden="true">${C.map((_,i)=>`<i class="${i<=wr.i?'on':''}"></i>`).join('')}</div><div class="bd" tabindex="-1" aria-label="Card ${wr.i+1} of ${n}">${C[wr.i]}</div><div class="ft">${wr.i?'<button data-wr="back">Back</button>':'<button data-wr="close">Close</button>'}<button class="go" data-wr="${wr.i<n-1?'next':'close'}">${wr.i<n-1?'Next':'Done'}</button></div>`}
+const wrapGo=n=>{if(!wr||wr.i<0)return;const i=clamp(wr.i+n,0,3);if(i!==wr.i){wr.i=i;wrapView();$('wr').querySelector('.bd').focus()}};
+$('wr').addEventListener('click',e=>{const a=e.target.closest('[data-wr]')?.dataset.wr;if(!a||!wr)return;e.stopPropagation();
+  if(a==='close')$('wr').close();if(a==='next')wrapGo(1);if(a==='back')wrapGo(-1);if(a==='undo')unwrap();
+  if(a==='wrap'){const ids=[...$('wr').querySelectorAll('.wk input:checked')].map(i=>i.value);wrapUp(ids);wr.i=0;wrapView();$('wr').querySelector('.bd').focus()}});
+$('wr').addEventListener('keydown',e=>{if(e.key==='ArrowRight')wrapGo(1);if(e.key==='ArrowLeft')wrapGo(-1)});
+$('wr').addEventListener('close',()=>{wr=null});
 if(dv?.stage==='mark')dv.stage='stuck';
 render();gate();showDrill();centre();connect();
 }
