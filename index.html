@@ -41,10 +41,10 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 .duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px}.chips{display:flex;flex-wrap:wrap;gap:8px}
 #hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:min(740px,90vh)}
 #scene{position:relative;background:#0b0b0b;overflow:hidden;min-height:540px}#scene>svg.bg{position:absolute;top:0;left:50%;height:100%;width:auto;aspect-ratio:6/5;transform:translateX(-50%);overflow:visible}#echo{position:absolute;left:0;bottom:7%;width:100%}
-#me{position:absolute;left:0;right:0;bottom:9.5%;height:48%;display:flex;justify-content:center;animation:bob 1.6s steps(2) infinite}#me svg{flex:none;height:100%;width:auto}/* half an art pixel up and back, sized to the character so it shows on any screen */
-@keyframes bob{50%{transform:translateY(calc(-50%/var(--rows,32)))}}
+#me{position:absolute;left:0;right:0;bottom:9.5%;height:48%;display:flex;justify-content:center;animation:bob 1.6s steps(2) infinite}#me svg{flex:none;height:100%;width:auto}/* 5 screen pixels up and back */
+@keyframes bob{50%{transform:translateY(-5px)}}
 /* moods. The bob above always keeps going; these play inside the drawing, one art pixel at a time */
-#me svg{overflow:visible}#me[data-mood=moon]{--rows:48;height:62%;bottom:11%}
+#me svg{overflow:visible}#me[data-mood=moon]{height:62%;bottom:11%}
 .bl{opacity:0;animation:blink1 4.6s step-end infinite}@keyframes blinko{0%{opacity:1}94%{opacity:0}97.5%{opacity:1}}.bo{animation:blinko 4.6s step-end infinite}.eo{opacity:0;animation:eo 9s step-end infinite}@keyframes eo{0%{opacity:0}80%{opacity:1}83%{opacity:0}}@keyframes blink1{0%{opacity:0}94%{opacity:1}97.5%{opacity:0}}
 .ad{opacity:0;animation:armd 9s step-end infinite}.au{animation:armu 9s step-end infinite}@keyframes armd{0%{opacity:0}42%{opacity:1}}@keyframes armu{0%{opacity:1}42%{opacity:0}}
 .rub{animation:rub .56s step-end infinite}@keyframes rub{0%{transform:translate(0,0)}50%{transform:translate(1px,1px)}}
