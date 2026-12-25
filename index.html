@@ -26,7 +26,7 @@ button:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
 :focus-visible{outline:3px solid var(--a);outline-offset:2px}.white :focus-visible,.red :focus-visible{outline-color:var(--k)}.go:focus-visible{outline-color:var(--w)}#g-play :focus-visible{outline-color:var(--w)}
 label{display:grid;gap:4px;font-size:15px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>label{flex:1 1 130px}
 svg{display:block;shape-rendering:crispEdges}[hidden]{display:none!important}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.z1{opacity:1!important}}
 </style>
 </head>
 <body>
@@ -42,6 +42,19 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 #hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:min(740px,90vh)}
 #scene{position:relative;background:#0b0b0b;overflow:hidden;min-height:540px}#scene>svg.bg{position:absolute;top:0;left:50%;height:100%;width:auto;aspect-ratio:6/5;transform:translateX(-50%);overflow:visible}#echo{position:absolute;left:0;bottom:7%;width:100%}
 #me{position:absolute;left:0;right:0;bottom:9.5%;height:48%;display:flex;justify-content:center;animation:bob 1.6s steps(2) infinite}#me svg{flex:none;height:100%;width:auto}@keyframes bob{50%{transform:translateY(-4px)}}
+/* moods. The bob above always keeps going; these play inside the drawing, one art pixel at a time */
+#me svg{overflow:visible}#me[data-mood=moon]{height:62%;bottom:11%}
+.bl{opacity:0;animation:blink1 4.6s step-end infinite}@keyframes blinko{0%{opacity:1}94%{opacity:0}97.5%{opacity:1}}.bo{animation:blinko 4.6s step-end infinite}.eo{opacity:0;animation:eo 9s step-end infinite}@keyframes eo{0%{opacity:0}80%{opacity:1}83%{opacity:0}}@keyframes blink1{0%{opacity:0}94%{opacity:1}97.5%{opacity:0}}
+.ad{opacity:0;animation:armd 9s step-end infinite}.au{animation:armu 9s step-end infinite}@keyframes armd{0%{opacity:0}42%{opacity:1}}@keyframes armu{0%{opacity:1}42%{opacity:0}}
+.rub{animation:rub .56s step-end infinite}@keyframes rub{0%{transform:translate(0,0)}50%{transform:translate(1px,1px)}}
+.nod{animation:nod 9s step-end infinite}@keyframes nod{0%{transform:translateY(0)}54%{transform:translateY(1px)}64%{transform:translateY(2px)}80%{transform:translateY(-1px)}83%{transform:translateY(0)}90%{transform:translateY(1px)}}
+.eh{opacity:0;animation:eh 9s step-end infinite}.ec{animation:ec 9s step-end infinite}@keyframes ec{0%{opacity:1}42%{opacity:0}58%{opacity:1}80%{opacity:0}}@keyframes eh{0%{opacity:0}42%{opacity:1}58%{opacity:0}83%{opacity:1}}
+.sway{transform:translateY(1px);animation:sway 4.8s step-end infinite}@keyframes sway{0%{transform:translateY(1px)}40%{transform:translateY(2px)}80%{transform:translateY(1px)}}
+.mo{animation:mo 4.8s step-end infinite}@keyframes mo{0%{opacity:1}55%{opacity:0}}
+.br{animation:br 4.8s step-end infinite}@keyframes br{0%{transform:translateX(0)}45%{transform:translateX(1px)}}
+.sn{opacity:0}.s3{opacity:1}.s1{animation:s1 4.8s step-end infinite}.s2{animation:s2 4.8s step-end infinite}.s3{animation:s3 4.8s step-end infinite}@keyframes s1{0%{opacity:0}8%{opacity:1}20%{opacity:0}56%{opacity:1}64%{opacity:0}}@keyframes s2{0%{opacity:0}20%{opacity:1}34%{opacity:0}48%{opacity:1}56%{opacity:0}}@keyframes s3{0%{opacity:0}34%{opacity:1}48%{opacity:0}}
+.z{opacity:0;animation:zed 5.4s step-end infinite}.z2{animation-delay:1.8s}.z3{animation-delay:3.6s}@keyframes zed{0%{opacity:1;transform:translate(0,0)}5%{transform:translate(1px,-1px)}10%{transform:translate(1px,-2px)}15%{transform:translate(0,-3px)}20%{transform:translate(1px,-4px)}25%{transform:translate(2px,-5px)}30%{opacity:0}}
+.fl{animation:fl 6s step-end infinite}@keyframes fl{0%{transform:translateY(0)}17%{transform:translateY(-1px)}33%{transform:translateY(-2px)}50%{transform:translateY(-3px)}67%{transform:translateY(-2px)}83%{transform:translateY(-1px)}}
 #plate{position:absolute;left:max(16px,4vw);top:22px;right:16px}#plate h1{font-size:clamp(50px,7.4vw,92px);line-height:.9}#plate p{font-weight:700}
 #bar{height:26px;background:#3a3a3a;padding:4px;margin:12px 0 6px;max-width:380px;display:flex}#bar i{display:block;height:100%;background:var(--a);transition:width .5s steps(12)}#bar u{display:block;height:100%;background:repeating-linear-gradient(90deg,#fff 0 4px,#777 4px 8px)}
 #status{margin:26px clamp(16px,2.4vw,32px);align-self:center}
@@ -501,9 +514,28 @@ const L={
  owl:[[28,24,6,8,'K'],[28,23,1,1,'K'],[33,23,1,1,'K'],[29,25,2,2,'W'],[31,25,2,2,'W'],[30,26,1,1,'K'],[31,26,1,1,'K'],[30,28,2,1,'A'],[29,29,4,2,'G']],
  shade:[[28,22,5,1,'K'],[27,23,7,8,'K'],[27,31,1,1,'K'],[29,31,2,1,'K'],[32,31,2,1,'K'],[28,25,2,1,'A'],[31,25,2,1,'A']]};
 const rects=(a,m={})=>a.map(([x,y,w,h,c])=>`<rect x="${x}" y="${y}" width="${w+.02}" height="${h+.02}" fill="${m[c]||C[c]||c}"/>`).join('');
-function hero(me={}){
+/* ---------- moods: fatigue changes how the character stands, nods off and sleeps ---------- */
+/* a crescent lying on its back: big circle minus a smaller one, drawn row by row */
+const MOON=(()=>{const P=[],In=(x,y)=>(x-27)**2+(y-20)**2<=22.4**2&&(x-27)**2+(y-7.5)**2>22.6**2&&y>8,run=(t,c)=>{for(let y=0;y<46;y++)for(let x=0,s=-1;x<=55;x++){const v=x<55&&t(x,y);if(v&&s<0)s=x;if(!v&&s>=0){P.push([s,y,x-s,1,c]);s=-1}}};
+  run((x,y)=>In(x,y)||In(x-1,y)||In(x+1,y)||In(x,y-1)||In(x,y+1),'K');run(In,'W');run((x,y)=>In(x,y)&&!In(x+2,y+3),'G');
+  for(const[x,y,w,h]of[[20,36,3,2],[31,38,4,1],[32,37,2,3],[13,29,2,2],[39,30,2,3],[26,33,2,1]])P.push([x,y,w,h,'#a4a4b0']);return P})();
+const ZED=(x,y,n,k)=>`<g class="z z${k}">${rects([[x,y,n,1,'K'],[x,y+n-1,n,1,'K'],...Array.from({length:n-2},(_,i)=>[x+n-2-i,y+i+1,1,1,'K'])])}</g>`;
+/* the bubble grows and pops in three drawn frames, never scaled, so it stays pixel art */
+const SNORE=(x,y)=>[2,3,5].map((n,i)=>`<g class="sn s${i+1}">${rects([[x+1,y,n,n+2,'K'],[x,y+1,n+2,n,'K'],[x+1,y+1,n,n,'#cfe9ff'],[x+1,y+1,Math.max(1,n-3),1,'W']])}</g>`).join('');
+const moodOf=t=>t>90?'moon':t>70?'asleep':t>50?'sleepy':'awake',MOODS={awake:'Your character',sleepy:'Your character, rubbing sleepy eyes and nodding off',asleep:'Your character, asleep standing up and snoring',moon:'Your character, asleep on a floating moon'};
+function hero(me={},mood=''){
   const pick=(o,k,d)=>Object.hasOwn(o,k??'')?o[k]:o[d],f=pick(FIT,me.fit,'leather'),[F,H]=pick(SKIN,me.skin,'a'),[R,Lh]=pick(HC,me.hairc,'ink'),l=k=>Object.hasOwn(L,k??'')?L[k]:[];
   const m={M:f.M,S:f.S,T:f.T,P:f.P,F,H,R,L:Lh,B:SHOE[Object.hasOwn(SHOE,me.shoe??'')?me.shoe:'white'],E:me.eye==='volt'?'#e6ff00':me.eye==='grey'?'#777782':'#0b0b0b'};
+  if(mood){
+    const top=a=>a[1]<20,lids=[[13,16,3,1,'K'],[18,16,3,1,'K']],eyes=[[14,15,1,2,'E'],[19,15,1,2,'E']],half=[[13,15,3,1,'H'],[18,15,3,1,'H'],[14,16,1,1,'E'],[19,16,1,1,'E']],
+      isArm=([x,y,w,h])=>x>=10&&x+w<=13&&y>=23&&y+h<=27,g=(c,a)=>`<g class="${c}">${rects(a,m)}</g>`,
+      face=e=>rects(MAN.filter(top),{...m,E:F})+e+rects([...pick(HAIR,me.hair,'bob'),...l(me.ears),...l(me.face),...l(me.head)],m),
+      behind=rects([...l(me.aura),...l(me.back)],m),body=a=>rects(MAN.filter(p=>!top(p)&&(a||!isArm(p))),m)+rects(f.x.filter(p=>a||!isArm(p)))+rects(l(me.neck),m),held=rects([...l(me.off),...l(me.hand),...l(me.pet)],m);
+    if(mood==='moon'){
+      return`<svg class="moon" viewBox="3 -2 48 48"><g class="fl">${rects([[5,2,1,3,'W'],[4,3,3,1,'W'],[47,8,1,3,'W'],[46,9,3,1,'W']])}${rects(MOON,m)}<g transform="translate(7 41) rotate(-90)">${body(1)}<g class="br">${face(rects(lids,m))}</g></g>${me.pet&&l(me.pet).length?`<g transform="translate(12 -7)">${rects(l(me.pet),m)}</g>`:''}${SNORE(25,17)}${ZED(17,8,4,1)}${ZED(17,8,5,2)}${ZED(17,8,6,3)}</g></svg>`}
+    if(mood==='asleep')return`<svg class="asleep" viewBox="0 1 34 32">${behind}${body(1)}<g class="sway">${face(rects(lids,m)+g('mo',[[16,18,2,1,'#5b1220']]))}</g>${held}<g class="sway">${SNORE(18,16)}</g>${ZED(25,3,4,1)}${ZED(25,3,5,2)}${ZED(25,3,6,3)}</svg>`;
+    if(mood==='sleepy')return`<svg class="sleepy" viewBox="0 1 34 32">${behind}${rects([[12,18,10,3,'K'],[14,18,6,3,'H']],m)}${body(0)}${g('ad',[...MAN.filter(isArm)])}<g class="ad">${rects(f.x.filter(isArm))}</g><g class="nod">${face(g('eo',eyes)+g('eh',half)+g('ec',lids))}</g>${held}<g class="au"><g class="rub">${rects([[8,19,4,6,'K'],[9,16,4,5,'K'],[11,13,5,5,'K'],[9,20,2,4,'M'],[10,17,2,4,'M'],[9,20,1,4,'S'],[11,16,2,2,'M'],[12,14,3,3,'F'],[12,16,3,1,'H']],m)}</g></g></svg>`;
+    return`<svg class="awake" viewBox="0 1 34 32">${behind}${body(1)}${face(g('bo',eyes)+g('bl',lids))}${held}</svg>`}
   return`<svg viewBox="0 1 34 32">${rects([...l(me.aura),...l(me.back),...MAN],m)}${rects(f.x)}${rects([...pick(HAIR,me.hair,'bob'),...l(me.neck),...l(me.ears),...l(me.face),...l(me.head),...l(me.off),...l(me.hand),...l(me.pet)],m)}</svg>`}
 /* wardrobe: slot, key, name, price or 0, how it is earned, test, collection */
 const SLOTS=[['fit','Outfit'],['hair','Hairstyle'],['hairc','Hair colour'],['head','Headwear'],['face','Glasses'],['ears','Earrings'],['neck','Neckwear'],['hand','In hand'],['shoe','Shoes'],['back','Back'],['pet','Companion'],['aura','Aura'],['off','Shield'],['skin','Skin'],['eye','Eyes']];
@@ -642,7 +674,7 @@ function render(){
   M=model();const a=need(M.lv),b=need(M.lv+1);
   $('lv').textContent='Level '+M.lv;const w=(M.xp-a)/(b-a)*100;$('bar').firstChild.style.width=w+'%';$('bar').lastChild.style.width=Math.min(100-w,M.locked/(b-a)*100)+'%';
   $('xp').textContent=`${M.xp-a} of ${b-a} XP to level ${M.lv+1}`;$('lockmsg').textContent=M.locked?`${M.locked} XP sealed. Pass ${M.sealed.length} recap${M.sealed.length>1?'s':''} to claim it`:'';
-  paint('me',hero(M.me));
+  {const mood=moodOf(M.tired??0);paint('me',hero(M.me,mood));$('me').dataset.mood=mood;$('me').setAttribute('aria-label',MOODS[mood])}
   paint('echo',[2,14,26,86,98,110,8,92].slice(0,M.done).map((x,i)=>`<g transform="translate(${x} ${i>5?0:6})">${rects([[2,0,4,1,'#3f3f48'],[1,1,6,2,'#3f3f48'],[0,3,8,10,'#3f3f48'],[0,13,2,1,'#3f3f48'],[3,13,2,1,'#3f3f48'],[6,13,2,1,'#3f3f48'],[2,4,1,1,'A'],[5,4,1,1,'A']])}</g>`).join(''));
   paint('q-list',M.today.map(([n,v,t])=>`<div class="q ${v>=t?'ok':''}"><i></i><span>${n}</span><b>${Math.min(Math.round(v),t)}/${t}</b></div>`).join('')+`<p style="border-top:1px solid #444;padding-top:14px">${M.today.every(q=>q[1]>=q[2])?'All cleared. 3 stat points and 60 XP earned today.':'Clear all three for 3 stat points and 60 XP. Miss a day and nothing is lost.'}</p>`);
   {const up=RANKS[RANKS.findIndex(r=>r[0]===M.rank)-1],mk=up&&Math.min(up[3],Math.max(1,M.mods.length)),li=(ok,t)=>`<div class="q ${ok?'ok':''}"><i></i><span>${t}</span></div>`;
@@ -668,7 +700,7 @@ function render(){
   const tested=M.mods.filter(m=>m.res.length);
   paint('marks',tested.map(m=>`<div><h3>${esc(m.name)}</h3><div class="cols">${m.res.slice(-6).map(r=>`<span title="${esc(r.name)}">${Math.round(r.p)}%<i style="height:${r.p*.86}%"></i></span>`).join('')}</div><p>${esc(m.res.at(-1).name)}, ${nice(m.res.at(-1).date)}${m.res.length>1?`. ${Math.abs(Math.round(m.last-m.res[0].p))} points ${m.last>=m.res[0].p?'up on':'below'} your first`:''}</p></div>`).join('')||'<div><h3>No past papers yet</h3><p style="margin-top:8px">Your first one earns the shield. It can be a single timed question, marked against the mark scheme.</p></div>');
 
-  const B=M.boss;
+  const B=M.boss&&{...M.boss,name:M.boss.name==='A level mocks'?'A Level Mocks':M.boss.name};
   if(B){
     const now=asDate(day()),st=Math.round((asDate(B.date)-now)/864e5),en=B.end?Math.round((asDate(B.end)-now)/864e5):st,n=M.mods.length,
     hp=n?Math.round(100-M.mods.reduce((x,m)=>x+m.cov*.5+(m.last??0)*.5,0)/n):100;
