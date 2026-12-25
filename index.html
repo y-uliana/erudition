@@ -179,7 +179,7 @@ nav b{font:700 22px var(--px);flex:none}nav div{display:flex;margin-left:auto}na
 <form id="f-timer" class="sf"><div class="seg" role="radiogroup" aria-label="Timer type"><label><input type="radio" name="tmode" id="tm-up" value="up" checked><span>Count up</span></label><label><input type="radio" name="tmode" id="tm-down" value="down"><span>Countdown</span></label></div>
 <div id="tm-set" hidden><div class="chips" style="margin-bottom:12px"><button type="button" data-tl="5">5</button><button type="button" data-tl="25">25</button><button type="button" data-tl="45">45</button><button type="button" data-tl="60">60</button><button type="button" data-tl="90">90</button></div><div class="row"><label>Hours<input id="tl-h" type="number" min="0" max="12" inputmode="numeric"></label><label>Minutes<input id="tl-m" type="number" min="0" max="600" inputmode="numeric" value="25"></label></div></div>
 <label>What for<select id="tm-unit"></select></label><button class="go">Start</button>
-<label class="ck"><input type="checkbox" id="tm-snd" checked><span>Sound when a countdown ends</span></label></form></div>
+<label class="ck"><input type="checkbox" id="tm-snd" checked><span>Sound when a countdown ends</span></label><button type="button" class="quiet" style="justify-self:start" data-act="tsound">Hear the sound</button></form></div>
 
     <div class="sys"><h2>Sealed XP</h2><div id="seal"></div></div>
   </div>
@@ -1474,7 +1474,22 @@ function elseAct(a){
 const TNAME={yale:'Yale essay',research:'Research paper',course:'Coursework',python:'Python',rest:'Break',free:'Just a timer'};
 const tLabel=t=>t.label||(t.k?TNAME[t.k]||KIND[t.k]||'Timer':unitName(t.mod,t.topic)),used=t=>t.len?Math.min(ran(t),t.len):ran(t),face=t=>t.len?clock(Math.ceil(Math.max(0,t.len-ran(t))/1000)*1000):clock(ran(t));
 let audio=null;const wake=()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume?.()}catch{}};
-function ring(){if(ls.get(LK+'-mute')||!audio)return;try{const t0=audio.currentTime;[0,.22,.44,1,1.22,1.44].forEach((d,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.type='square';o.frequency.value=i%3===2?1175:880;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.12,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.18);o.connect(g).connect(audio.destination);o.start(t0+d);o.stop(t0+d+.2)})}catch{}}
+/* the alarm: an 8-bit fanfare played three times. It is booked ahead on the sound clock, which background tabs don't slow down */
+let chime=null,playing=[],demo=[];
+const muted=()=>!!ls.get(LK+'-mute'),TUNE=[[523,0,.1],[659,.11,.1],[784,.22,.1],[1047,.33,.3],[784,.66,.1],[1047,.77,.5]];
+function tune(at,ctx=audio){const N=[];for(let k=0;k<3;k++)for(const[f,d,l]of TUNE){const o=ctx.createOscillator(),g=ctx.createGain(),t=at+k*1.75+d;o.type='square';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.3,t+.008);g.gain.setValueAtTime(.3,t+l*.6);g.gain.linearRampToValueAtTime(0,t+l);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+l+.02);N.push(o)}return N}
+const cut=a=>{for(const o of a)try{o.stop();o.disconnect()}catch{}};
+function hush(){cut(playing);playing=[];chime=null}
+function sample(){wake();cut(demo);try{demo=tune(audio.currentTime+.05)}catch{}}
+function ring(){if(!audio)return;try{hush();playing=tune(audio.currentTime+.05)}catch{}}
+function arm(){
+  const t=of('timer').find(t=>t.on&&t.len&&ran(t)<t.len);
+  if(!t||muted()||audio?.state!=='running'){if(chime)hush();return}
+  const at=audio.currentTime+(t.len-ran(t))/1000;
+  if(chime&&chime.id===t.id&&Math.abs(chime.at-at)<.4)return;
+  try{hush();playing=tune(at);chime={id:t.id,at}}catch{}}
+/* browsers only allow sound after a tap, so any tap or key gets it ready, even after a reload */
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(audio?.state!=='running')wake()},{capture:true,passive:true});
 function startTimer(o){wake();pauseAll();write('t-'+uid(),{kind:'timer',mod:'',topic:'',ms:0,on:Date.now(),at:Date.now(),...o});render()}
 const timers=()=>of('timer').sort((a,b)=>(b.on?1:0)-(a.on?1:0)||b.at-a.at);
 function timerView(){
@@ -1487,17 +1502,19 @@ function mini(){const t=timers().find(t=>t.on||t.len&&ran(t)>=t.len),show=t&&doc
   paint('mini',`<span>${esc(tLabel(t))}</span><b data-clock="${i}">${face(t)}</b>${end?`<button class="go" data-act="topen">Time's up</button>`:`<button data-act="toggle" data-id="${i}">Pause</button><button class="go" data-act="tstop" data-id="${i}">Stop</button>`}`)}
 function segs(){document.querySelectorAll('[data-seg]').forEach(e=>{const t=items.get(e.dataset.seg);if(t){const n=Math.ceil(Math.max(0,1-ran(t)/t.len)*20);[...e.children].forEach((c,i)=>c.className=i<n?'on':'')}})}
 function tickTimers(){
-  for(const t of of('timer'))if(t.on&&t.len&&ran(t)>=t.len){const v=raw(t.id),late=ran(t)-t.len>9e4;v.ms=v.len;v.on=0;v.stop=1;write(t.id,v);render();if(!late)ring();$('toast').firstChild.textContent=`Time's up: ${tLabel(t)}.`;$('undo').hidden=true;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},9000)}
-  segs()}
+  for(const t of of('timer'))if(t.on&&t.len&&ran(t)>=t.len){const v=raw(t.id),late=ran(t)-t.len>9e4;v.ms=v.len;v.on=0;v.stop=1;write(t.id,v);render();if(chime?.id===t.id&&audio.currentTime>=chime.at-.3)chime=null;else{if(chime)hush();if(!late&&!muted())ring()}$('toast').firstChild.textContent=`Time's up: ${tLabel(t)}.`;$('undo').hidden=true;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>{$('toast').hidden=true},9000)}
+  arm();segs()}
 setInterval(tickTimers,500);
 const downLen=()=>((+$('tl-h').value||0)*60+(+$('tl-m').value||0))*6e4;
 forms['f-timer']=()=>{const v=$('tm-unit').value,down=$('tm-down').checked,len=down?downLen():0;if(down&&!len)return $('tl-m').focus();const o=v.startsWith('k:')?{k:v.slice(2)}:{mod:v.split('|')[0],topic:v.split('|')[1]||''};if(!v)return go('subjects');startTimer({...o,...(len?{len}:{})});$('timers').scrollIntoView({block:'nearest'})};
 for(const i of['tm-up','tm-down'])$(i).addEventListener('change',()=>{$('tm-set').hidden=!$('tm-down').checked});
 document.querySelectorAll('[data-tl]').forEach(b=>b.onclick=()=>{$('tl-h').value='';$('tl-m').value=b.dataset.tl});
-$('tm-snd').checked=!ls.get(LK+'-mute');$('tm-snd').onchange=e=>{ls.set(LK+'-mute',!e.target.checked);if(e.target.checked){wake();ring()}};
+$('tm-snd').checked=!ls.get(LK+'-mute');$('tm-snd').onchange=e=>{ls.set(LK+'-mute',!e.target.checked);if(e.target.checked)sample();else{hush();cut(demo)}};
 /* a past paper counts down its real exam time, anything else its slot */
 const taskLen=t=>{const m=t.n.match(/timed (\d+)h(\d\d)?/);return m?(+m[1]*60+(+m[2]||0)):lasts(t)};
 function timerAct(a,id){
+  if(a==='tsound')return sample();
+  if(['tdone','treset','tmore','tlog','droptimer'].includes(a)){hush();cut(demo)}
   const t=id&&items.get(id)?.kind==='timer'?raw(id):null;
   if(a==='tstop'&&t){t.ms=used(t);t.on=0;t.stop=1;write(id,t);render();go('study');$('timers').scrollIntoView({block:'start'})}
   if(a==='topen'){go('study');$('timers').scrollIntoView({block:'start'})}
