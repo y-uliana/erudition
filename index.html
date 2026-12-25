@@ -1472,7 +1472,7 @@ function elseAct(a){
   if(a==='refit'){const L=plan().tasks.filter(t=>t.d<day()&&!ticked(t.id)&&STUDY(t)),r=rework({day:day(),replace:L.map(t=>t.id),cover:'',entry:null});lastMove=r;act([['plan',r.P]],`${r.moves.length} moved${r.stuck.length?`, ${r.stuck.length} had no room`:''}.`)}
 }
 /* ---------- timer: count up, count down, pause, stop ---------- */
-const TNAME={yale:'Yale essay',research:'Research paper',course:'Coursework',python:'Python',rest:'Break',free:'Just a timer'};
+const TNAME={research:'Research paper',course:'Coursework',python:'Python',rest:'Break',free:'Just a timer'};
 const tLabel=t=>t.label||(t.k?TNAME[t.k]||KIND[t.k]||'Timer':unitName(t.mod,t.topic)),used=t=>t.len?Math.min(ran(t),t.len):ran(t),face=t=>t.len?clock(Math.ceil(Math.max(0,t.len-ran(t))/1000)*1000):clock(ran(t));
 let audio=null;const wake=()=>{try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();audio.resume?.()}catch{}};
 /* the alarm: an 8-bit fanfare played three times. It is booked ahead on the sound clock, which background tabs don't slow down */
