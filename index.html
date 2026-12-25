@@ -1251,7 +1251,7 @@ const pasteCount=()=>{const n=countWords(pasted()),o=n>WORDMAX;$('g-count').text
 $('g-paste').addEventListener('input',()=>{clearTimeout(pasteT);pasteT=setTimeout(pasteCount,250)});
 $('g-paste-go').onclick=async()=>{const t=pasted().trim(),n=pasteCount();if(n<5)return say('Paste some notes first.');if(n>WORDMAX)return;if(busy)return say('One moment, still working on the last one.');busy=1;reports=[];let id='';try{const first=t.slice(0,300).split('\n')[0].replace(/^[#*\s-]+/,'').trim(),name=$('g-paste-n').value.trim()||(first.length>3&&first.length<70?first:t.slice(0,300).split(/\s+/).slice(0,7).join(' ').slice(0,60));say('Saving your notes');say(await saveSource(name,splitText(t))+' '+(n>AUTO*2100?'It\'s a long one, so open it under Saved PDFs & Notes and press Make my notes.':'Claude is turning it into notes: find it under Saved PDFs & Notes.'));hold('');$('g-paste-n').value='';pasteCount();id=lastSaved}catch(e){say(e?.msg||'Your notes could not be saved. Your text is still in the box, so try again.')}busy=0;if(id)autoNotes(id)};
 /* ---------- schedule ---------- */
-const KIND={stuart:'Stuart',russia:'Russia',geog:'Geography',eng:'English',yale:'Yale essay',research:'Research paper',course:'Coursework',python:'Python',drill:'Recall',rest:'Rest',travel:'Travel',exam:'Exams',event:'Fixed event'};
+const KIND={stuart:'Stuart',russia:'Russia',geog:'Geography',eng:'English',research:'Research paper',course:'Coursework',python:'Python',drill:'Recall',rest:'Rest',travel:'Travel',exam:'Exams',event:'Fixed event'};
 let sd='',edit=false;
 const plan=()=>items.get('plan')||{tasks:[],exams:[]},ticked=id=>items.has('tick-'+id),dn=(d,n)=>{const x=asDate(d);x.setDate(x.getDate()+n);return day(x)},gap=(a,b)=>Math.round((asDate(b)-asDate(a))/864e5);
 const long=d=>asDate(d).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'});
@@ -1367,7 +1367,7 @@ function planAct(a,id){
 if(dr?.stage==='mark')dr.stage='stuck';
 /* ---------- did something else: log it, then rearrange what's left ---------- */
 KIND.other='Other';
-const STUDY=t=>!['event','rest','exam','drill','travel'].includes(t.k),SEQ=['yale','research','course','python'],PRI={other:0,python:1,course:2};
+const STUDY=t=>!['event','rest','exam','drill','travel'].includes(t.k),SEQ=['research','course','python'],PRI={other:0,python:1,course:2};
 const mm=s=>{const[h,m]=s.split(':').map(Number);return(h<5?h+24:h)*60+m},hm=n=>String(Math.floor(n/60)%24).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
 /* the minutes a task takes up; a day runs 05:00 to 05:00 */
 function span(t){const x=(t.t||'').match(/\d\d:\d\d/g);if(/^Morn/.test(t.t))return[300,750];if(!x)return null;if(/^From/.test(t.t))return[mm(x[0]),1740];if(/^Until/.test(t.t))return[300,mm(x[0])];return[mm(x[0]),x[1]?mm(x[1]):mm(x[0])]}
@@ -1432,7 +1432,7 @@ let elK=0,elRep=null,elC=0,lastMove=null;
 const elMin=()=>(+$('el-h').value||0)*60+(+$('el-m').value||0),elDay=()=>sd&&sd<day()?sd:day();
 const roots=s=>[...new Set(words(s).filter(w=>w.length>3).map(w=>w.slice(0,6)))].filter(w=>!['review','recall','active','notes','read','chapte','past','paper','papers','revise','revisi','with','from','that','then','some'].includes(w));
 function guess(s){
-  if(/yale/i.test(s))return'k:yale';if(/\b(fie|wfl|research)\b/i.test(s))return'k:research';if(/coursework|\bnea\b/i.test(s))return'k:course';if(/python|coding/i.test(s))return'k:python';
+  if(/\b(fie|wfl|research)\b/i.test(s))return'k:research';if(/coursework|\bnea\b/i.test(s))return'k:course';if(/python|coding/i.test(s))return'k:python';
   const w=roots(s);let best='',top=0;for(const m of M.mods){const mw=roots(m.name);for(const t of[...m.topics,{id:'',n:''}]){const tw=roots(t.n+' '+(t.d||'')),p=w.reduce((a,x)=>a+(tw.includes(x)?2:0)+(mw.includes(x)?1:0),0)+(t.id?0:.1);if(p>top&&p>=1){top=p;best=m.id+'|'+t.id}}}
   if(best)return best;return/walk|gym|exercise|run\b|swim|sleep|nap\b|rest/i.test(s)?'k:rest':'k:other'}
 const kindOf=v=>{if(v.startsWith('k:'))return{k:v.slice(2),u:''};const n=items.get(v.split('|')[0])?.name||'';return{k:/Stuart/.test(n)?'stuart':/Russia/.test(n)?'russia':/^Geog/.test(n)?'geog':/^Eng/.test(n)?'eng':'other',u:v}};
@@ -1443,7 +1443,7 @@ function elJob(){
   return{day:d,replace:[...document.querySelectorAll('#el-rep input:checked')].map(i=>i.value),cover:$('el-c').value,entry:{n,k,u,min,t:d===day()&&end-min>=300?hm(end-min)+'–'+hm(end):'Any time'}}}
 function elseForm(){
   if(!M)return;const P=plan(),d=elDay(),n=$('el-n').value,min=elMin();
-  paint('el-k',M.mods.map(m=>`<optgroup label="${esc(m.name)}">${m.topics.map(t=>`<option value="${esc(m.id+'|'+t.id)}">${esc(t.n)}</option>`).join('')}<option value="${esc(m.id)}|">All of ${esc(m.b)}</option></optgroup>`).join('')+`<optgroup label="Everything else">${['yale','research','course','python','rest','other'].map(k=>`<option value="k:${k}">${KIND[k]}</option>`).join('')}</optgroup>`);
+  paint('el-k',M.mods.map(m=>`<optgroup label="${esc(m.name)}">${m.topics.map(t=>`<option value="${esc(m.id+'|'+t.id)}">${esc(t.n)}</option>`).join('')}<option value="${esc(m.id)}|">All of ${esc(m.b)}</option></optgroup>`).join('')+`<optgroup label="Everything else">${['research','course','python','rest','other'].map(k=>`<option value="k:${k}">${KIND[k]}</option>`).join('')}</optgroup>`);
   if(!elK)$('el-k').value=n?guess(n):'k:other';
   const{k,u}=kindOf($('el-k').value||'k:other'),todo=P.tasks.filter(t=>t.d===d&&STUDY(t)&&!ticked(t.id)).sort((a,b)=>(span(a)?.[0]??0)-(span(b)?.[0]??0));
   const same=t=>u?t.u===u||!u.split('|')[1]&&(t.u||'').startsWith(u):t.k===k,C=k==='other'||k==='rest'?[]:P.tasks.filter(t=>t.d>=d&&STUDY(t)&&!ticked(t.id)&&same(t)).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(span(a)?.[0]??0)-(span(b)?.[0]??0)).slice(0,8);
